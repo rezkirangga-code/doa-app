@@ -1,5 +1,5 @@
 {
- "version": "2026-12-24.3",
+ "version": "2026-12-24.4",
  "sheetRevision": 48,
  "texts": {
   "istighfar": {
@@ -1959,7 +1959,7 @@
      "target": 100,
      "ilmuKind": "keutamaan",
      "ilmu": "“Siapa membaca ketika pagi dan ketika petang Subḥānallāhi wa biḥamdih seratus kali, tidak ada seorang pun yang datang pada hari kiamat membawa yang lebih utama, kecuali orang yang membaca seperti itu atau lebih.”",
-     "ilmuShort": "Pagi dan petang 100×: tak ada yang membawa amalan lebih utama",
+     "ilmuShort": "Pagi dan petang 100×: tak ada yang lebih utama, kecuali yang membaca sama atau lebih",
      "ilmuPill": {
       "type": "sahih",
       "grade": "Sahih",
@@ -2001,7 +2001,7 @@
       "type": "sahih",
       "grade": "Sahih",
       "grader": "al-Albani",
-      "ref": "HR. an-Nasa'i & ath-Thabarani"
+      "ref": "Shahih at-Targhib 662"
      },
      "pill": {
       "type": "quran",
@@ -2032,7 +2032,7 @@
       "type": "sahih",
       "grade": "Sahih",
       "grader": "al-Albani",
-      "ref": "HR. an-Nasa'i & ath-Thabarani"
+      "ref": "Shahih at-Targhib 662"
      },
      "pill": {
       "type": "quran",
@@ -2062,7 +2062,7 @@
       "type": "sahih",
       "grade": "Sahih",
       "grader": "al-Albani",
-      "ref": "HR. an-Nasa'i & ath-Thabarani"
+      "ref": "Shahih at-Targhib 662"
      },
      "pill": {
       "type": "quran",
@@ -2092,7 +2092,7 @@
       "type": "sahih",
       "grade": "Sahih",
       "grader": "al-Albani",
-      "ref": "HR. an-Nasa'i & ath-Thabarani"
+      "ref": "Shahih at-Targhib 662"
      },
      "pill": {
       "type": "quran",
@@ -2518,7 +2518,7 @@
      "target": 100,
      "ilmuKind": "keutamaan",
      "ilmu": "“Siapa membaca ketika pagi dan ketika petang Subḥānallāhi wa biḥamdih seratus kali, tidak ada seorang pun yang datang pada hari kiamat membawa yang lebih utama, kecuali orang yang membaca seperti itu atau lebih.”",
-     "ilmuShort": "Pagi dan petang 100×: tak ada yang membawa amalan lebih utama",
+     "ilmuShort": "Pagi dan petang 100×: tak ada yang lebih utama, kecuali yang membaca sama atau lebih",
      "ilmuPill": {
       "type": "sahih",
       "grade": "Sahih",
@@ -2741,7 +2741,7 @@
      "target": 100,
      "ilmuKind": "keutamaan",
      "ilmu": "“Siapa membaca ketika pagi dan ketika petang Subḥānallāhi wa biḥamdih seratus kali, tidak ada seorang pun yang datang pada hari kiamat membawa yang lebih utama, kecuali orang yang membaca seperti itu atau lebih.”",
-     "ilmuShort": "Pagi dan petang 100×: tak ada yang membawa amalan lebih utama",
+     "ilmuShort": "Pagi dan petang 100×: tak ada yang lebih utama, kecuali yang membaca sama atau lebih",
      "ilmuPill": {
       "type": "sahih",
       "grade": "Sahih",
@@ -2783,7 +2783,7 @@
       "type": "sahih",
       "grade": "Sahih",
       "grader": "al-Albani",
-      "ref": "HR. an-Nasa'i & ath-Thabarani"
+      "ref": "Shahih at-Targhib 662"
      },
      "pill": {
       "type": "quran",
@@ -2814,7 +2814,7 @@
       "type": "sahih",
       "grade": "Sahih",
       "grader": "al-Albani",
-      "ref": "HR. an-Nasa'i & ath-Thabarani"
+      "ref": "Shahih at-Targhib 662"
      },
      "pill": {
       "type": "quran",
@@ -2844,7 +2844,7 @@
       "type": "sahih",
       "grade": "Sahih",
       "grader": "al-Albani",
-      "ref": "HR. an-Nasa'i & ath-Thabarani"
+      "ref": "Shahih at-Targhib 662"
      },
      "pill": {
       "type": "quran",
@@ -2874,7 +2874,7 @@
       "type": "sahih",
       "grade": "Sahih",
       "grader": "al-Albani",
-      "ref": "HR. an-Nasa'i & ath-Thabarani"
+      "ref": "Shahih at-Targhib 662"
      },
      "pill": {
       "type": "quran",
@@ -3299,7 +3299,7 @@
      "target": 100,
      "ilmuKind": "keutamaan",
      "ilmu": "“Siapa membaca ketika pagi dan ketika petang Subḥānallāhi wa biḥamdih seratus kali, tidak ada seorang pun yang datang pada hari kiamat membawa yang lebih utama, kecuali orang yang membaca seperti itu atau lebih.”",
-     "ilmuShort": "Pagi dan petang 100×: tak ada yang membawa amalan lebih utama",
+     "ilmuShort": "Pagi dan petang 100×: tak ada yang lebih utama, kecuali yang membaca sama atau lebih",
      "ilmuPill": {
       "type": "sahih",
       "grade": "Sahih",

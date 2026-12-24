@@ -47,6 +47,7 @@ button.card{width:100%;text-align:start}
 .btn.quiet{background:var(--surface);border-color:var(--line);color:var(--quote)}
 .btn i{font-style:normal;font-weight:400;opacity:.85}
 .strip{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:10px 16px;border-radius:18px;border:0;background:var(--soft);color:var(--quote);text-align:start}
+.strip>:last-child{flex:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:44px;padding:0 15px;border-radius:22px;background:var(--surface);border:1px solid var(--line);font-size:15px}
 .chip[aria-pressed=true]{background:var(--current);color:var(--on-current);border-color:transparent}
