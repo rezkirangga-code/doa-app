@@ -25,23 +25,15 @@ jobs:
                   continueAfterFailure = true
                   let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
                   func look(_ n: String) {
-                      Thread.sleep(forTimeInterval: 12)
-                      print("PROBE \\(n) front=\\(settings.state == .runningForeground) bars=\\(settings.navigationBars.allElementsBoundByIndex.map { $0.identifier }) texts=\\(settings.staticTexts.allElementsBoundByIndex.prefix(14).map { $0.label })")
+                      for wait in [3.0, 12.0] {
+                          Thread.sleep(forTimeInterval: wait)
+                          let st = settings.state.rawValue
+                          XCTFail("PROBE \(n) after \(wait)s state=\(st) \(st == 4 ? "bars=\(settings.navigationBars.allElementsBoundByIndex.map { $0.identifier }) texts=\(settings.staticTexts.allElementsBoundByIndex.prefix(10).map { $0.label })" : "")")
+                      }
                   }
                   start()
                   tap("Pengaturan"); tap("Ingatkan dzikir pagi"); answer(["Allow", "Izinkan"]); see("Berikutnya")
                   tap("Buka pengaturan iPhone"); look("notification-url")
-                  app.activate(); tap("Lokasi"); see("Waktu shalat untuk tempatmu"); tap("Pakai lokasi saya")
-                  answer(["Don\u2019t Allow", "Don't Allow"]); see("Tidak apa-apa, pilih kotamu saja")
-                  tap("Buka pengaturan iPhone"); look("app-url")
-                  settings.terminate(); settings.launch(); look("main")
-                  let apps = settings.descendants(matching: .any).matching(NSPredicate(format: "label == 'Apps'")).firstMatch
-                  for _ in 0..<8 where !(apps.exists && apps.isHittable) { settings.swipeUp() }
-                  if apps.exists { apps.tap(); look("apps-list") }
-                  let mine = settings.descendants(matching: .any).matching(NSPredicate(format: "label == 'Miracle'")).firstMatch
-                  print("PROBE miracle-in-list \\(mine.exists)")
-                  for _ in 0..<4 where mine.exists && !mine.isHittable { settings.swipeUp() }
-                  if mine.exists { mine.tap(); look("miracle-page") }
               }
           }
           ''')
@@ -52,12 +44,16 @@ jobs:
           B adhoc CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= || echo "adhoc build failed"
           codesign -dv build-adhoc/Build/Products/Debug-iphonesimulator/App.app 2>&1 | head -5
           export TEST_RUNNER_SAFE_TOP=0 TEST_RUNNER_SAFE_BOTTOM=0
-          ALL=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[]|select(.isAvailable and .platform=="iOS")]|sort_by(.version|split(".")|map(tonumber))|(.[-1],.[0])|.identifier' | uniq)
-          for R in $ALL; do for K in unsigned adhoc; do
-            echo "=== $K on $R"
-            M=$(xcrun simctl list runtimes -j | jq -r --arg r "$R" '.runtimes[]|select(.identifier==$r)|[.supportedDeviceTypes[]|select(.name|test("^iPhone 1[5-7] Pro$"))]|last|.identifier')
-            SIM=$(xcrun simctl create "$K" "$M" "$R") || continue
-            xcrun simctl bootstatus "$SIM" -b > /dev/null; sleep 10
-            xcodebuild test-without-building -xctestrun "$(ls build-$K/Build/Products/*.xctestrun | head -1)" -destination "id=$SIM" -only-testing:AppUITests/AppUITests/testProbe 2>&1 | grep -E 'PROBE|error:|Test Case' | cut -c1-900
+          R=com.apple.CoreSimulator.SimRuntime.iOS-26-5
+          for K in unsigned adhoc; do
+            echo "=== $K"
+            SIM=$(xcrun simctl create "$K" "iPhone 17 Pro" "$R"); xcrun simctl bootstatus "$SIM" -b > /dev/null; sleep 10
+            xcodebuild test-without-building -xctestrun "$(ls build-$K/Build/Products/*.xctestrun | head -1)" -destination "id=$SIM" -only-testing:AppUITests/AppUITests/testProbe 2>&1 | grep -E 'PROBE|error:' | cut -c1-900
+            echo "--- what Settings did"; xcrun simctl spawn "$SIM" log show --last 6m --style compact --predicate 'process == "Preferences" AND (eventMessage CONTAINS[c] "doaharian" OR eventMessage CONTAINS[c] "url" OR eventMessage CONTAINS[c] "fatal")' 2>/dev/null | cut -c1-330 | head -40
+            for U in "prefs:root=General" "prefs:root=id.doaharian.uji" "App-prefs:root=NOTIFICATIONS_ID&path=id.doaharian.uji"; do
+              xcrun simctl terminate "$SIM" com.apple.Preferences 2>/dev/null; xcrun simctl openurl "$SIM" "$U" && echo "opened $U"; sleep 12
+              xcrun simctl io "$SIM" screenshot /tmp/p.png > /dev/null 2>&1; sips -Z 700 -s format jpeg -s formatOptions 45 /tmp/p.png --out /tmp/p.jpg > /dev/null; echo "IMG coba-$K-$(echo "$U" | tr -dc 'A-Za-z') $(base64 -i /tmp/p.jpg | tr -d '\n')"
+            done
             xcrun simctl shutdown "$SIM"
-          done; done
+          done
+          echo "--- crash reports"; ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head; for F in $(ls -t ~/Library/Logs/DiagnosticReports/Preferences* 2>/dev/null | head -1); do grep -E '"(type|signal|reason|description|symbol)"' "$F" | head -30 | cut -c1-240; done
