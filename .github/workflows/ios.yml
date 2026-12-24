@@ -19,8 +19,8 @@ jobs:
       matrix:
         include:
           - { name: fungsi, model: iPhone 17 Pro, top: 59, bottom: 34, tests: testReminder testLocation testShare testContentUpdate }
-          - { name: layar, model: iPhone 17 Pro, top: 59, bottom: 34, tests: testScreens testDzikir }
-          - { name: layar-kecil, model: iPhone SE (3rd generation), top: 20, bottom: 0, tests: testScreens testDzikir }
+          - { name: layar, model: iPhone 17 Pro, top: 59, bottom: 34, tests: testFirstUse testScreens testDzikir testNight }
+          - { name: layar-kecil, model: iPhone SE (3rd generation), top: 20, bottom: 0, tests: testFirstUse testScreens testDzikir testNight }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

@@ -139,8 +139,16 @@ final class AppUITests: XCTestCase {
 
     // MARK: tests
 
-    /// Every screen: opens, clears the safe areas, and has a way back. The script runs this without internet.
-    func testScreens() {
+    // Every screen opens, clears the safe areas, and has a way back. The script runs the next four tests without
+    // internet, in parts, because GitHub gives up on a Mac that is offline for about ten minutes.
+
+    /// Closed and opened again: still works without internet, and remembers.
+    func reopen() {
+        app.terminate(); app.launch()
+        see("Harimu, langkah demi langkah", 30); see("Kota Bandung")
+    }
+
+    func testFirstUse() {
         app.launch()
         see("Doa yang tepat", 40)
         clear("Mulai", exact: true)
@@ -172,8 +180,12 @@ final class AppUITests: XCTestCase {
         reach("Selesai", exact: true)
         swipeBack(); see("Waktu shalat untuk tempatmu")
         pick("Kota Bandung"); tap("Selesai", exact: true)
-
         see("Harimu, langkah demi langkah")
+        reopen()
+    }
+
+    func testScreens() {
+        start()
         clear("Pengaturan"); clear("Harian", exact: true)
         shot("06-beranda")
         tap("Harian", exact: true); see("Sunnah harian"); clear("Beranda", exact: true)
@@ -202,12 +214,10 @@ final class AppUITests: XCTestCase {
         for _ in 0..<8 where !control("Kembali").isHittable { drag(0.3, 0.8) }
         tap("Kembali"); see("Harimu, langkah demi langkah")
 
-        // Closed and opened again: still works, and remembers.
-        app.terminate(); app.launch()
-        see("Harimu, langkah demi langkah", 30); see("Kota Bandung")
+        reopen()
     }
 
-    /// One complete dzikir with every screen on the way, the night colours, and the phone on its side. Also without internet.
+    /// One complete dzikir with every screen on the way.
     func testDzikir() {
         start()
         tap("Harian", exact: true); see("Sunnah harian")
@@ -244,8 +254,12 @@ final class AppUITests: XCTestCase {
         shot("18-panduan")
         tap("Kembali", exact: true); see("Kembali ke Beranda")
         tap("Kembali ke Beranda"); see("Harimu, langkah demi langkah")
+        reopen()
+    }
 
-        // Night colours, and the phone on its side.
+    /// Night colours, and the phone on its side.
+    func testNight() {
+        start()
         tap("Pengaturan"); tap("1/3 malam"); see("Harimu, langkah demi langkah")
         Thread.sleep(forTimeInterval: 3)
         shot("19-malam")
@@ -256,9 +270,7 @@ final class AppUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         Thread.sleep(forTimeInterval: 1.5)
 
-        // Closed and opened again: still works, and remembers.
-        app.terminate(); app.launch()
-        see("Harimu, langkah demi langkah", 30); see("Kota Bandung")
+        reopen()
     }
 
     /// The reminder: permission, plan, arrival in another app, and a tap that opens dzikir pagi. Then again with the app closed.

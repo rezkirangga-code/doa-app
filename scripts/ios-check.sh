@@ -17,19 +17,20 @@ sleep 15
 # GitHub loses the Mac when it is unreachable for long, so only the connection GitHub steers it with stays open
 # (and name lookup). Everything else is blocked, first of all the address the app gets its texts from.
 steering() {
-  { sudo lsof -nP -a -c Runner -iTCP -sTCP:ESTABLISHED 2>/dev/null | sed -nE 's/.*->\[?([0-9a-fA-F.:]+)\]?:[0-9]+ .*/\1/p'
+  { sudo lsof -nP -a -c Runner -iTCP -sTCP:ESTABLISHED,SYN_SENT 2>/dev/null | sed -nE 's/.*->\[?([0-9a-fA-F.:]+)\]?:[0-9]+ .*/\1/p'
     for h in broker pipelines run results-receiver pipelinesghubeus1 pipelinesghubeus2; do dig +short +time=2 +tries=1 "$h.actions.githubusercontent.com" | grep -E '^[0-9.]+$'; done
   } | grep -vE '^(127\.|::1|185\.199\.)' | sort -u
 }
 reachable() { curl -s -m 8 -o /dev/null https://www.apple.com || curl -s -m 8 -o /dev/null "https://$(jq -r .contentBase ios/App/App/public/config.json | cut -d/ -f3)/"; }
-offline() { # The internet returns by itself after 30 minutes.
+offline() { # The internet returns by itself after 8 minutes; online() then fails the test, but its results are not lost.
   steering > /tmp/steering; echo "kept open for GitHub: $(wc -l < /tmp/steering | tr -d ' ') addresses"
-  printf 'table <steering> persist file "/tmp/steering"\nset skip on lo0\nblock drop quick proto { tcp udp } from any to 185.199.108.0/22\npass quick proto { tcp udp } from any to any port 53\npass quick proto tcp from any to <steering>\nblock drop quick proto { tcp udp } from any to any\n' > /tmp/pf.offline
+  printf 'table <steering> persist file "/tmp/steering"\nset skip on lo0\nblock drop quick proto { tcp udp } from any to 185.199.108.0/22\npass quick proto { tcp udp } from any to any port 53\npass quick proto tcp from any to <steering> flags any\nblock drop quick proto { tcp udp } from any to any\n' > /tmp/pf.offline
   sudo pfctl -q -e -f /tmp/pf.offline 2>/dev/null; sudo pfctl -q -F states 2>/dev/null
-  (for _ in $(seq 1 60); do sleep 30; steering > /tmp/steering.more; sudo pfctl -q -t steering -T add -f /tmp/steering.more; done; sudo pfctl -q -d) > /dev/null 2>&1 & GUARD=$!
+  (END=$(($(date +%s) + 480)); while [ "$(date +%s)" -lt $END ]; do sleep 5; steering > /tmp/steering.more; sudo pfctl -q -t steering -T add -f /tmp/steering.more; done; sudo pfctl -q -d) > /dev/null 2>&1 & GUARD=$!
   reachable && { echo "error: the internet is still on"; return 1; } || echo "internet is off"
 }
 online() {
+  echo "GitHub addresses used meanwhile: $(sudo pfctl -t steering -T show 2>/dev/null | wc -l | tr -d ' ')"
   reachable && { echo "error: the internet came back during the test"; FAIL=1; } || echo "internet was still off at the end"
   kill "${GUARD:-0}" 2>/dev/null; sudo pfctl -q -d 2>/dev/null
   curl -sS -m 30 --retry 5 --retry-all-errors -o /dev/null https://github.com && echo "internet is back"
@@ -40,7 +41,7 @@ for T in "$@"; do
   xcrun simctl uninstall "$SIM" $ID; xcrun simctl location "$SIM" set -7.57,110.82
   unset TEST_RUNNER_OFFLINE; cp ios/App/App/public/release.json "$OUT/release.json"
   if [ "$T" = testContentUpdate ]; then echo '{"serial":0,"version":"lama","sha256":""}' > "$APP/public/release.json"; fi
-  case "$T" in testScreens|testDzikir) NONET=1;; *) NONET=0;; esac
+  case "$T" in testFirstUse|testScreens|testDzikir|testNight) NONET=1;; *) NONET=0;; esac
   if [ $NONET = 1 ]; then offline || FAIL=1; export TEST_RUNNER_OFFLINE=1; fi
   echo "== $T"; SECONDS=0
   xcodebuild test-without-building -quiet -xctestrun "$(ls "$BUILD"/Build/Products/*.xctestrun | head -1)" \
@@ -53,7 +54,7 @@ for T in "$@"; do
   [ $CODE = 0 ] && echo "PASS $T ($SECONDS s)" || { echo "FAIL $T ($SECONDS s)"; FAIL=1; }
   if [ "$T" = testReminder ]; then
     # What iOS itself has waiting, read from the simulator's disk.
-PENDING=$(find "$HOME/Library/Developer/CoreSimulator/Devices/$SIM/data/Library/UserNotifications" -name 'PendingNotifications.plist' -exec plutil -convert xml1 -o - {} \; 2>/dev/null | grep -oE '<string>1[0-9]{5}</string>' | sort -u | wc -l | tr -d ' ')
+    PENDING=$(find "$HOME/Library/Developer/CoreSimulator/Devices/$SIM/data/Library/UserNotifications" -name 'PendingNotifications.plist' -exec plutil -convert xml1 -o - {} \; 2>/dev/null | grep -oE '<string>1[0-9]{5}</string>' | sort -u | wc -l | tr -d ' ')
     echo "waiting in iOS: $PENDING morning reminders"
     [ "$PENDING" -ge 28 ] && [ "$PENDING" -le 63 ] || { echo "FAIL number of waiting reminders"; FAIL=1; }
   fi
