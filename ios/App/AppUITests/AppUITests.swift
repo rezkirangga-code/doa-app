@@ -301,12 +301,34 @@ final class AppUITests: XCTestCase {
         }
         for _ in 0..<6 where !control("Kirim catatan pengingat").isHittable { drag(0.7, 0.4) }
         shot("34-catatan-pengingat")
+    }
+
+    /// Both buttons open the right page of the iPhone's settings, with the settings closed before and with them still open.
+    func testPhoneSettings() {
+        continueAfterFailure = true
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
-        tap("Buka pengaturan iPhone")
-        XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 20), "iPhone settings did not open")
-        let row = settings.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Notifications' OR label BEGINSWITH 'Notifikasi'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 60), "the settings page of the app is empty")
-        shot("35-pengaturan-iphone")
+        func opens(_ page: String, _ name: String) {
+            XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 30), "iPhone settings did not open: \(name)")
+            let row = settings.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", page)).firstMatch
+            let title = settings.descendants(matching: .any).matching(NSPredicate(format: "label == 'Miracle' AND elementType IN %@", [XCUIElement.ElementType.navigationBar.rawValue, XCUIElement.ElementType.staticText.rawValue])).firstMatch
+            let ok = row.waitForExistence(timeout: 30) && title.exists
+            shot(name)
+            print("SETTINGS \(name): \(ok ? "right page" : "wrong page"), bars \(settings.navigationBars.allElementsBoundByIndex.map { $0.identifier })")
+            XCTAssertTrue(ok, "not the settings page of the app: \(name)")
+        }
+        start()
+        tap("Pengaturan"); tap("Ingatkan dzikir pagi"); answer(["Allow", "Izinkan"]); see("Berikutnya")
+        settings.terminate()
+        tap("Buka pengaturan iPhone"); opens("Allow Notifications", "35-pengaturan-notifikasi")
+        app.activate()
+        tap("Buka pengaturan iPhone"); opens("Allow Notifications", "36-pengaturan-notifikasi-lagi")
+        app.activate()
+        tap("Lokasi"); see("Waktu shalat untuk tempatmu"); tap("Pakai lokasi saya")
+        answer(["Don’t Allow", "Don't Allow", "Jangan Izinkan"]); see("Tidak apa-apa, pilih kotamu saja")
+        settings.terminate()
+        tap("Buka pengaturan iPhone"); opens("Location", "37-pengaturan-lokasi")
+        app.activate()
+        tap("Buka pengaturan iPhone"); opens("Location", "38-pengaturan-lokasi-lagi")
     }
 
     /// Location refused, then allowed. The script puts the phone in Surakarta.

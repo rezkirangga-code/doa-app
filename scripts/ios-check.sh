@@ -49,7 +49,7 @@ for T in "$@"; do
   CODE=$?
   if [ $NONET = 1 ]; then online; fi
   cp "$OUT/release.json" "$APP/public/release.json"
-  grep -E "error:|ARRIVAL|Fatal" "$OUT/$T.log" | sort -u | head -20
+  grep -E "error:|ARRIVAL|SETTINGS|Fatal" "$OUT/$T.log" | sort -u | head -20
   [ $CODE = 0 ] || { xcrun xcresulttool get test-results summary --path "$OUT/$T.xcresult" 2>/dev/null | jq -r '.testFailures[]?|"error: " + .failureText'; tail -5 "$OUT/$T.log"; }
   [ $CODE = 0 ] && echo "PASS $T ($SECONDS s)" || { echo "FAIL $T ($SECONDS s)"; FAIL=1; }
   if [ "$T" = testReminder ]; then

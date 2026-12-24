@@ -120,7 +120,7 @@ function settings(version) {
     ${w ? `<span class="c">Menit setelah Subuh</span><div class="seg" role="group" aria-label="Menit setelah Subuh">${AFTER.map(n => `<button data-a="remindafter" data-v="${n}" aria-pressed="${n === w.after}">${n} menit</button>`).join('')}</div>
       ${permission === 'granted' ? `<p class="s">${next ? `Berikutnya ${app.dayName(next)}, sekitar pukul ${app.hm(next)}. ` : ''}${IOS ? 'Kalau mode Fokus atau Jangan Ganggu menyala, pengingat masuk tanpa suara.' : 'Bisa terlambat beberapa menit, tergantung pengaturan baterai ponselmu.'}</p>` : `<p class="note" style="margin:0">Izin notifikasi belum aktif, jadi pengingat belum bisa muncul. Aktifkan lewat ${SETTINGS}.</p>`}
       <p class="s">${IOS ? 'Kalau pengingat tidak muncul, buka pengaturan iPhone, ketuk Notifikasi, lalu nyalakan izinnya.' : 'Kalau pengingat tidak muncul, buka info aplikasi. Di Xiaomi, Oppo, atau Vivo, izinkan mulai otomatis dan lepaskan batas baterai.'}</p>
-      <button class="btn quiet" data-a="appinfo">Buka ${SETTINGS}</button>
+      <button class="btn quiet" data-a="appinfo" data-v="notifikasi">Buka ${SETTINGS}</button>
       <button class="btn quiet" data-a="remindtest">Coba, muncul 1 menit lagi</button>` : '<p class="s">Satu pengingat lembut setiap pagi. Tidak muncul kalau dzikir pagi hari itu sudah selesai.</p>'}
     ${r.length ? `<h3>Catatan pengingat</h3><ul class="col">${r.map(x => `<li class="s">${esc(x)}</li>`).join('')}</ul><button class="link" data-a="copylog">Kirim catatan pengingat</button>` : ''}</section>
     <section class="card"><h3>Isi doa</h3><p class="s">Perbaikan teks bisa masuk tanpa memasang ulang aplikasi. Isi sekarang versi ${esc(version)}.</p><button class="btn quiet" data-a="checkcontent">Periksa pembaruan isi</button>${status ? `<p class="s" role="status">${esc(status)}</p>` : ''}</section>
@@ -142,7 +142,7 @@ const actions = {
     log.plan[TEST_ID] = at; delete log.arrived[TEST_ID]; writeLog(log);
     app.toast('Tutup aplikasi dan tunggu sekitar 1 menit');
   },
-  appinfo: () => quiet(ReminderLog.openAppInfo()),
+  appinfo: v => quiet(ReminderLog.openAppInfo(v === 'notifikasi' ? { page: v } : {})),
   async copylog() { if (await share(logText().trim())) return; try { await navigator.clipboard.writeText(logText().trim()); app.toast('Tersalin. Tempel di WhatsApp.'); } catch { app.toast('Belum bisa disalin'); } },
   checkcontent: () => update(true),
   async locate() {

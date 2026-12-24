@@ -108,9 +108,11 @@ final class ReminderLogPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     /// The iPhone's own page for this app: notifications and location.
+    /// { page: "notifikasi" } opens the notification switches of the app; anything else opens the page of the app.
     @objc func openAppInfo(_ call: CAPPluginCall) {
+        let page = call.getString("page") == "notifikasi" ? UIApplication.openNotificationSettingsURLString : UIApplication.openSettingsURLString
         DispatchQueue.main.async {
-            guard let url = URL(string: UIApplication.openSettingsURLString) else { return call.reject("no settings page") }
+            guard let url = URL(string: page) else { return call.reject("no settings page") }
             UIApplication.shared.open(url) { $0 ? call.resolve() : call.reject("settings did not open") }
         }
     }
