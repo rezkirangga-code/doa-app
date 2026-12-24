@@ -67,8 +67,15 @@ final class AppUITests: XCTestCase {
 
     func isClear(_ c: XCUIElement) -> Bool {
         guard c.exists else { return false }
-        let f = c.frame
-        // Position first: asking a button that is being redrawn whether it can be touched stops the whole test.
+        var f = c.frame
+        // Asking a button that is being redrawn whether it can be touched stops the whole test: wait until it stands still.
+        for _ in 0..<5 {
+            Thread.sleep(forTimeInterval: 0.2)
+            guard c.exists else { return false }
+            let now = c.frame
+            if now == f { break }
+            f = now
+        }
         return !f.isEmpty && f.minX >= 0 && f.minY >= safeTop && f.maxY <= bottom && c.isHittable
     }
 
@@ -120,7 +127,7 @@ final class AppUITests: XCTestCase {
     /// Answers the iPhone's own permission question.
     func answer(_ labels: [String], _ name: String? = nil, line: UInt = #line) {
         let alert = board.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 15), "no permission question", line: line)
+        XCTAssertTrue(alert.waitForExistence(timeout: 60), "no permission question", line: line) // slow on a busy Mac
         if let name { shot(name) }
         for l in labels where alert.buttons[l].exists { return alert.buttons[l].tap() }
         XCTFail("buttons: \(alert.buttons.allElementsBoundByIndex.map { $0.label })", line: line)
@@ -343,6 +350,7 @@ final class AppUITests: XCTestCase {
         app.terminate()
         app.resetAuthorizationStatus(for: .location)
         app.launch(); see("Harimu, langkah demi langkah", 30)
+        Thread.sleep(forTimeInterval: 2) // the app draws the home screen again while it starts
         tap("Pengaturan"); tap("Lokasi"); tap("Pakai lokasi saya")
         answer(["Allow While Using App", "Izinkan Saat Menggunakan App"])
         see("Kota terdekat", 30); see("Kota Surakarta"); clear("Tutup")

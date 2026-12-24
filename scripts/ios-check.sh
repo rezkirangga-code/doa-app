@@ -22,11 +22,11 @@ steering() {
   } | grep -vE '^(127\.|::1|185\.199\.)' | sort -u
 }
 reachable() { curl -s -m 8 -o /dev/null https://www.apple.com || curl -s -m 8 -o /dev/null "https://$(jq -r .contentBase ios/App/App/public/config.json | cut -d/ -f3)/"; }
-offline() { # The internet returns by itself after 8 minutes; online() then fails the test, but its results are not lost.
+offline() { # The internet returns by itself after 12 minutes; online() then fails the test, but its results are not lost.
   steering > /tmp/steering; echo "kept open for GitHub: $(wc -l < /tmp/steering | tr -d ' ') addresses"
   printf 'table <steering> persist file "/tmp/steering"\nset skip on lo0\nblock drop quick proto { tcp udp } from any to 185.199.108.0/22\npass quick proto { tcp udp } from any to any port 53\npass quick proto tcp from any to <steering> flags any\nblock drop quick proto { tcp udp } from any to any\n' > /tmp/pf.offline
   sudo pfctl -q -e -f /tmp/pf.offline 2>/dev/null; sudo pfctl -q -F states 2>/dev/null
-  (END=$(($(date +%s) + 480)); while [ "$(date +%s)" -lt $END ]; do sleep 5; steering > /tmp/steering.more; sudo pfctl -q -t steering -T add -f /tmp/steering.more; done; sudo pfctl -q -d) > /dev/null 2>&1 & GUARD=$!
+  (END=$(($(date +%s) + 720)); while [ "$(date +%s)" -lt $END ]; do sleep 5; steering > /tmp/steering.more; sudo pfctl -q -t steering -T add -f /tmp/steering.more; done; sudo pfctl -q -d) > /dev/null 2>&1 & GUARD=$!
   reachable && { echo "error: the internet is still on"; return 1; } || echo "internet is off"
 }
 online() {
@@ -50,7 +50,9 @@ for T in "$@"; do
   if [ $NONET = 1 ]; then online; fi
   cp "$OUT/release.json" "$APP/public/release.json"
   grep -E "error:|ARRIVAL|SETTINGS|Fatal" "$OUT/$T.log" | sort -u | head -20
-  [ $CODE = 0 ] || { xcrun xcresulttool get test-results summary --path "$OUT/$T.xcresult" 2>/dev/null | jq -r '.testFailures[]?|"error: " + .failureText'; tail -5 "$OUT/$T.log"; }
+  [ $CODE = 0 ] || { xcrun xcresulttool get test-results summary --path "$OUT/$T.xcresult" 2>/dev/null | jq -r '.testFailures[]?|"error: " + .failureText'
+    # Every failure with its line in the test, not only the first.
+    xcrun xcresulttool get test-results tests --path "$OUT/$T.xcresult" 2>/dev/null | jq -r '..|objects|select(.nodeType?=="Failure Message")|"failed at " + .name'; tail -5 "$OUT/$T.log"; }
   [ $CODE = 0 ] && echo "PASS $T ($SECONDS s)" || { echo "FAIL $T ($SECONDS s)"; FAIL=1; }
   if [ "$T" = testPhoneSettings ]; then
     # What the phone's settings were asked to open, from iOS's own log: each button is pressed twice.
