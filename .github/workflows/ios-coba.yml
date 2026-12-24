@@ -1,0 +1,63 @@
+# Temporary: why does the button open the main list of the iPhone's settings? Removed again once that is known.
+name: Coba pengaturan iPhone
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/ios-coba.yml']
+permissions:
+  contents: read
+jobs:
+  coba:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run sync:ios
+      - name: Coba
+        run: |
+          python3 - <<'P'
+          f='ios/App/AppUITests/AppUITests.swift'; s=open(f).read().rstrip(); assert s.endswith('}')
+          open(f,'w').write(s[:-1]+'''
+              func testProbe() {
+                  continueAfterFailure = true
+                  let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+                  func look(_ n: String) {
+                      Thread.sleep(forTimeInterval: 12)
+                      print("PROBE \\(n) front=\\(settings.state == .runningForeground) bars=\\(settings.navigationBars.allElementsBoundByIndex.map { $0.identifier }) texts=\\(settings.staticTexts.allElementsBoundByIndex.prefix(14).map { $0.label })")
+                  }
+                  start()
+                  tap("Pengaturan"); tap("Ingatkan dzikir pagi"); answer(["Allow", "Izinkan"]); see("Berikutnya")
+                  tap("Buka pengaturan iPhone"); look("notification-url")
+                  app.activate(); tap("Lokasi"); see("Waktu shalat untuk tempatmu"); tap("Pakai lokasi saya")
+                  answer(["Don\u2019t Allow", "Don't Allow"]); see("Tidak apa-apa, pilih kotamu saja")
+                  tap("Buka pengaturan iPhone"); look("app-url")
+                  settings.terminate(); settings.launch(); look("main")
+                  let apps = settings.descendants(matching: .any).matching(NSPredicate(format: "label == 'Apps'")).firstMatch
+                  for _ in 0..<8 where !(apps.exists && apps.isHittable) { settings.swipeUp() }
+                  if apps.exists { apps.tap(); look("apps-list") }
+                  let mine = settings.descendants(matching: .any).matching(NSPredicate(format: "label == 'Miracle'")).firstMatch
+                  print("PROBE miracle-in-list \\(mine.exists)")
+                  for _ in 0..<4 where mine.exists && !mine.isHittable { settings.swipeUp() }
+                  if mine.exists { mine.tap(); look("miracle-page") }
+              }
+          }
+          ''')
+          P
+          xcrun simctl list runtimes
+          B() { xcodebuild build-for-testing -quiet -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "build-$1" "${@:2}"; }
+          B unsigned CODE_SIGNING_ALLOWED=NO || exit 1
+          B adhoc CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= || echo "adhoc build failed"
+          codesign -dv build-adhoc/Build/Products/Debug-iphonesimulator/App.app 2>&1 | head -5
+          export TEST_RUNNER_SAFE_TOP=0 TEST_RUNNER_SAFE_BOTTOM=0
+          ALL=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[]|select(.isAvailable and .platform=="iOS")]|sort_by(.version|split(".")|map(tonumber))|(.[-1],.[0])|.identifier' | uniq)
+          for R in $ALL; do for K in unsigned adhoc; do
+            echo "=== $K on $R"
+            M=$(xcrun simctl list runtimes -j | jq -r --arg r "$R" '.runtimes[]|select(.identifier==$r)|[.supportedDeviceTypes[]|select(.name|test("^iPhone 1[5-7] Pro$"))]|last|.identifier')
+            SIM=$(xcrun simctl create "$K" "$M" "$R") || continue
+            xcrun simctl bootstatus "$SIM" -b > /dev/null; sleep 10
+            xcodebuild test-without-building -xctestrun "$(ls build-$K/Build/Products/*.xctestrun | head -1)" -destination "id=$SIM" -only-testing:AppUITests/AppUITests/testProbe 2>&1 | grep -E 'PROBE|error:|Test Case' | cut -c1-900
+            xcrun simctl shutdown "$SIM"
+          done; done
