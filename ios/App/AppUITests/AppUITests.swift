@@ -25,8 +25,8 @@ final class AppUITests: XCTestCase {
 
     // MARK: small helpers
 
-    func shot(_ name: String) {
-        Thread.sleep(forTimeInterval: 0.6)
+    func shot(_ name: String, settle: TimeInterval = 0.6) {
+        Thread.sleep(forTimeInterval: settle)
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = name
         a.lifetime = .keepAlways
@@ -295,9 +295,9 @@ final class AppUITests: XCTestCase {
             if closed { app.terminate() } else { XCUIDevice.shared.press(.home) }
             let banner = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Percobaan pengingat")).firstMatch
             XCTAssertTrue(banner.waitForExistence(timeout: 100), "the reminder did not appear (closed: \(closed))")
-            shot(closed ? "33-pengingat-aplikasi-tertutup" : "32-pengingat-muncul")
+            shot(closed ? "33-pengingat-aplikasi-tertutup" : "32-pengingat-muncul", settle: 0) // it leaves by itself after a few seconds
             banner.tap()
-            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60), "a tap on the reminder did not open the app (closed: \(closed))")
             see("Yang akan kamu lalui", 20); see("Dzikir pagi")
             tap("Kembali"); tap("Pengaturan")
             for _ in 0..<4 where !text("Percobaan ·").exists { Thread.sleep(forTimeInterval: 1) }

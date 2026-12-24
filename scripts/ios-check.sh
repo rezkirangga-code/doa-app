@@ -11,8 +11,15 @@ RUNTIME=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[]|select(.isAvailabl
 SIM=$(xcrun simctl create uji "$MODEL" "$RUNTIME") || exit 1
 echo "simulator: $MODEL, $RUNTIME"
 xcrun simctl bootstatus "$SIM" -b > /dev/null
-# Notification Center and the first launch are slow on a fresh simulator; do not test the machine's warm-up.
-sleep 15
+# A fresh simulator sets itself up for minutes, and then loses taps and pictures; do not test the machine's warm-up.
+idle() { top -l 2 -n 0 -s 4 | sed -nE 's/^CPU usage:.* ([0-9]+)(\.[0-9]+)?% idle.*/\1/p' | tail -1; }
+calm() { # Waits until the Mac is at least half idle three times in a row, at most $1 seconds.
+  local n=0 i=0 t=$(date +%s)
+  while [ $n -lt 3 ] && [ $(($(date +%s) - t)) -lt "$1" ]; do i=$(idle); [ "${i:-0}" -ge 50 ] && n=$((n+1)) || n=0; done
+  echo "the Mac is ${i:-?}% idle after waiting $(($(date +%s) - t)) s"
+}
+xcrun simctl install "$SIM" "$APP" && xcrun simctl launch "$SIM" $ID > /dev/null; sleep 20; xcrun simctl terminate "$SIM" $ID
+calm 600
 
 # GitHub loses the Mac when it is unreachable for long, so only the connection GitHub steers it with stays open
 # (and name lookup). Everything else is blocked, first of all the address the app gets its texts from.
@@ -38,7 +45,7 @@ online() {
 
 FAIL=0
 for T in "$@"; do
-  xcrun simctl uninstall "$SIM" $ID; xcrun simctl location "$SIM" set -7.57,110.82
+  xcrun simctl uninstall "$SIM" $ID; xcrun simctl location "$SIM" set -7.57,110.82; calm 120
   unset TEST_RUNNER_OFFLINE; cp ios/App/App/public/release.json "$OUT/release.json"
   if [ "$T" = testContentUpdate ]; then echo '{"serial":0,"version":"lama","sha256":""}' > "$APP/public/release.json"; fi
   case "$T" in testFirstUse|testScreens|testDzikir|testNight) NONET=1;; *) NONET=0;; esac
