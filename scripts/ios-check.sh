@@ -14,13 +14,26 @@ xcrun simctl bootstatus "$SIM" -b > /dev/null
 # Notification Center and the first launch are slow on a fresh simulator; do not test the machine's warm-up.
 sleep 15
 
-offline() { # Everything on this Mac loses the internet, the simulator included. It returns by itself after 20 minutes.
-  printf 'set skip on lo0\nblock drop quick proto { tcp udp } from any to any\npass quick on lo0 all\n' | sudo pfctl -q -f - -e 2>/dev/null
-  sudo pfctl -q -F states 2>/dev/null
-  (sleep 1200; sudo pfctl -q -d) > /dev/null 2>&1 & GUARD=$!
-  curl -sS -m 8 -o /dev/null https://github.com 2>&1 && { echo "the internet is still on"; return 1; } || echo "internet is off"
+# GitHub loses the Mac when it is unreachable for long, so only the connection GitHub steers it with stays open
+# (and name lookup). Everything else is blocked, first of all the address the app gets its texts from.
+steering() {
+  { sudo lsof -nP -a -c Runner -iTCP -sTCP:ESTABLISHED 2>/dev/null | sed -nE 's/.*->\[?([0-9a-fA-F.:]+)\]?:[0-9]+ .*/\1/p'
+    for h in broker pipelines run results-receiver pipelinesghubeus1 pipelinesghubeus2; do dig +short +time=2 +tries=1 "$h.actions.githubusercontent.com" | grep -E '^[0-9.]+$'; done
+  } | grep -vE '^(127\.|::1|185\.199\.)' | sort -u
 }
-online() { curl -s -m 8 -o /dev/null https://github.com && { echo "error: the internet came back during the test"; FAIL=1; }; sudo pfctl -q -d 2>/dev/null; kill "${GUARD:-0}" 2>/dev/null; curl -sS -m 30 --retry 5 --retry-all-errors -o /dev/null https://github.com && echo "internet is back"; }
+reachable() { curl -s -m 8 -o /dev/null https://www.apple.com || curl -s -m 8 -o /dev/null "https://$(jq -r .contentBase ios/App/App/public/config.json | cut -d/ -f3)/"; }
+offline() { # The internet returns by itself after 30 minutes.
+  steering > /tmp/steering; echo "kept open for GitHub: $(wc -l < /tmp/steering | tr -d ' ') addresses"
+  printf 'table <steering> persist file "/tmp/steering"\nset skip on lo0\nblock drop quick proto { tcp udp } from any to 185.199.108.0/22\npass quick proto { tcp udp } from any to any port 53\npass quick proto tcp from any to <steering>\nblock drop quick proto { tcp udp } from any to any\n' > /tmp/pf.offline
+  sudo pfctl -q -e -f /tmp/pf.offline 2>/dev/null; sudo pfctl -q -F states 2>/dev/null
+  (for _ in $(seq 1 60); do sleep 30; steering > /tmp/steering.more; sudo pfctl -q -t steering -T add -f /tmp/steering.more; done; sudo pfctl -q -d) > /dev/null 2>&1 & GUARD=$!
+  reachable && { echo "error: the internet is still on"; return 1; } || echo "internet is off"
+}
+online() {
+  reachable && { echo "error: the internet came back during the test"; FAIL=1; } || echo "internet was still off at the end"
+  kill "${GUARD:-0}" 2>/dev/null; sudo pfctl -q -d 2>/dev/null
+  curl -sS -m 30 --retry 5 --retry-all-errors -o /dev/null https://github.com && echo "internet is back"
+}
 
 FAIL=0
 for T in "$@"; do
@@ -29,7 +42,7 @@ for T in "$@"; do
   if [ "$T" = testContentUpdate ]; then echo '{"serial":0,"version":"lama","sha256":""}' > "$APP/public/release.json"; fi
   case "$T" in testScreens|testDzikir) NONET=1;; *) NONET=0;; esac
   if [ $NONET = 1 ]; then offline || FAIL=1; export TEST_RUNNER_OFFLINE=1; fi
-  echo "== $T"
+  echo "== $T"; SECONDS=0
   xcodebuild test-without-building -quiet -xctestrun "$(ls "$BUILD"/Build/Products/*.xctestrun | head -1)" \
     -destination "id=$SIM" -only-testing:"AppUITests/AppUITests/$T" -resultBundlePath "$OUT/$T.xcresult" > "$OUT/$T.log" 2>&1
   CODE=$?
@@ -37,7 +50,7 @@ for T in "$@"; do
   cp "$OUT/release.json" "$APP/public/release.json"
   grep -E "error:|ARRIVAL|Fatal" "$OUT/$T.log" | sort -u | head -20
   [ $CODE = 0 ] || { xcrun xcresulttool get test-results summary --path "$OUT/$T.xcresult" 2>/dev/null | jq -r '.testFailures[]?|"error: " + .failureText'; tail -5 "$OUT/$T.log"; }
-  [ $CODE = 0 ] && echo "PASS $T" || { echo "FAIL $T"; FAIL=1; }
+  [ $CODE = 0 ] && echo "PASS $T ($SECONDS s)" || { echo "FAIL $T ($SECONDS s)"; FAIL=1; }
   if [ "$T" = testReminder ]; then
     # What iOS itself has waiting, read from the simulator's disk.
 PENDING=$(find "$HOME/Library/Developer/CoreSimulator/Devices/$SIM/data/Library/UserNotifications" -name 'PendingNotifications.plist' -exec plutil -convert xml1 -o - {} \; 2>/dev/null | grep -oE '<string>1[0-9]{5}</string>' | sort -u | wc -l | tr -d ' ')

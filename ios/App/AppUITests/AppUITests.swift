@@ -10,7 +10,8 @@ final class AppUITests: XCTestCase {
     var safeTop: CGFloat { CGFloat(Double(env["SAFE_TOP"] ?? "0") ?? 0) }
     var safeBottom: CGFloat { CGFloat(Double(env["SAFE_BOTTOM"] ?? "0") ?? 0) }
     var web: XCUIElement { app.webViews.firstMatch }
-    var size: CGSize { app.windows.firstMatch.frame.size }
+    lazy var size: CGSize = app.windows.firstMatch.frame.size // upright; measured once, because every question to the screen is slow
+    var typing = false // the keyboard is only looked for after something was typed
 
     override func setUp() {
         continueAfterFailure = false
@@ -59,6 +60,7 @@ final class AppUITests: XCTestCase {
 
     /// Where free space ends: above the home bar, or above the keyboard and its small toolbar.
     var bottom: CGFloat {
+        guard typing else { return size.height - safeBottom }
         let k = app.keyboards.firstMatch
         return k.exists ? min(k.frame.minY - 50, size.height - safeBottom) : size.height - safeBottom
     }
@@ -76,7 +78,7 @@ final class AppUITests: XCTestCase {
         let c = control(label, exact: exact, contains: contains)
         XCTAssertTrue(c.waitForExistence(timeout: 10), "no button: \(label)", line: line)
         for _ in 0..<25 where !isClear(c) {
-            let typing = app.keyboards.firstMatch.exists
+            let typing = self.typing && app.keyboards.firstMatch.exists
             c.frame.midY < bottom / 2 ? drag(0.25, typing ? 0.4 : 0.6) : drag(typing ? 0.45 : 0.7, typing ? 0.25 : 0.35)
         }
         XCTAssertTrue(isClear(c), "cannot be touched, or outside the safe area: \(label) \(c.frame) of \(size)", line: line)
@@ -93,6 +95,21 @@ final class AppUITests: XCTestCase {
         XCTAssertTrue(c.waitForExistence(timeout: 10), "no button: \(label)", line: line)
         Thread.sleep(forTimeInterval: 0.3)
         XCTAssertTrue(isClear(c), "not visible at once, or outside the safe area: \(label) \(c.frame) of \(size)", line: line)
+    }
+
+    func type(_ words: String, in field: XCUIElement, line: UInt = #line) {
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "no field for: \(words)", line: line)
+        field.tap()
+        field.typeText(words)
+        typing = true
+    }
+
+    /// Finds a city by typing, the way a person would.
+    func pick(_ city: String) {
+        type(String(city.split(separator: " ").last!), in: web.searchFields.firstMatch)
+        tap(city)
+        see("Apa yang sedang kamu doakan?")
+        typing = false
     }
 
     func swipeBack() {
@@ -115,11 +132,7 @@ final class AppUITests: XCTestCase {
         tap("Mulai", exact: true)
         tap("Lanjut", exact: true)
         see("Waktu shalat untuk tempatmu")
-        let find = web.searchFields.firstMatch
-        find.tap()
-        find.typeText(String(city.split(separator: " ").last!))
-        tap(city)
-        see("Apa yang sedang kamu doakan?")
+        pick(city)
         tap("Lewati")
         see("Harimu, langkah demi langkah")
     }
@@ -146,21 +159,19 @@ final class AppUITests: XCTestCase {
         shot("03-kota")
         tap("Kembali"); see("Cara kamu membaca")
         tap("Lanjut", exact: true)
-        let find = web.searchFields.firstMatch
-        XCTAssertTrue(find.waitForExistence(timeout: 10))
-        find.tap(); find.typeText("Bandung")
+        type("Bandung", in: web.searchFields.firstMatch)
         shot("04-kota-cari")
         XCTAssertTrue(app.keyboards.firstMatch.exists, "no keyboard on screen")
         XCTAssertLessThanOrEqual(web.searchFields.firstMatch.frame.maxY, bottom, "the keyboard covers the search box")
         XCTAssertTrue(isClear(control("Kota Bandung")), "the keyboard covers the first result")
         tap("Kota Bandung")
         see("Apa yang sedang kamu doakan?")
+        typing = false
         clear("Kembali")
         shot("05-topik")
         reach("Selesai", exact: true)
         swipeBack(); see("Waktu shalat untuk tempatmu")
-        web.searchFields.firstMatch.tap(); web.searchFields.firstMatch.typeText("Bandung")
-        tap("Kota Bandung"); tap("Selesai", exact: true)
+        pick("Kota Bandung"); tap("Selesai", exact: true)
 
         see("Harimu, langkah demi langkah")
         clear("Pengaturan"); clear("Harian", exact: true)
@@ -305,10 +316,9 @@ final class AppUITests: XCTestCase {
     func testShare() {
         start()
         tap("Pengaturan"); tap("Catatan uji"); see("Di mana kamu terhenti"); clear("Tutup")
-        let area = web.textViews.firstMatch
-        area.tap(); area.typeText("tes")
+        type("tes", in: web.textViews.firstMatch)
         shot("50-catatan-papan-ketik")
-        tap("Simpan catatan"); see("Catatan tersimpan", 5)
+        tap("Simpan catatan"); see("Catatan tersimpan", 5); typing = false
         tap("Catatan uji"); tap("Kirim 1 catatan")
         let sheet = app.otherElements["ActivityListView"].firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 20), "no share sheet")
