@@ -21,10 +21,35 @@ jobs:
         run: |
           export CONTENT_BASE="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/content/"
           npm run sync
+      # One shared test key, kept only in the repository's Actions secrets. Without it the build stops:
+      # an APK with another key would not install over the test app that is already on the phone.
+      - name: Siapkan kunci uji
+        env:
+          KEY: '${{ secrets.UJI_KEYSTORE_BASE64 }}'
+          PASSWORD: '${{ secrets.UJI_KEYSTORE_PASSWORD }}'
+        run: |
+          if [ -z "$KEY" ] || [ -z "$PASSWORD" ]; then
+            echo "::error::Kunci uji belum ada. Isi secrets UJI_KEYSTORE_BASE64 dan UJI_KEYSTORE_PASSWORD di Settings > Secrets and variables > Actions."; exit 1
+          fi
+          umask 077; tr -d '[:space:]' <<< "$KEY" | base64 -d > "$RUNNER_TEMP/uji.p12" || { echo "::error::UJI_KEYSTORE_BASE64 tidak lengkap. Salin ulang seluruh isinya."; exit 1; }
       - name: Buat APK
         working-directory: android
-        env: { VERSION_CODE: '${{ github.run_number }}' }
+        env:
+          VERSION_CODE: '${{ github.run_number }}'
+          UJI_KEYSTORE: '${{ runner.temp }}/uji.p12'
+          UJI_KEYSTORE_PASSWORD: '${{ secrets.UJI_KEYSTORE_PASSWORD }}'
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Hapus kunci dari mesin
+        if: always()
+        run: rm -f "$RUNNER_TEMP/uji.p12"
+      # The fingerprint is public (it is inside every APK). It proves that this APK can update the earlier ones.
+      - name: Periksa sidik jari sertifikat
+        env: { EXPECTED: 31a36d59212f53d5155b885036c1ffae3ef776e99c92a17914bcbeca0b721ead }
+        run: |
+          signer="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          got="$("$signer" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | sed -n 's/^.*certificate SHA-256 digest: //p' | head -1)"
+          echo "Sidik jari sertifikat APK ${{ github.run_number }}: $got" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$got" = "$EXPECTED" ] || { echo "::error::Kunci APK ini berbeda dari kunci uji."; exit 1; }
       - uses: actions/upload-artifact@v7
         with:
           name: doa-uji-${{ github.run_number }}

@@ -16,8 +16,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // Test builds are signed with the debug key of the machine that builds them. No key or password is kept in this
-    // public repository, so a build from another run needs the old test app to be uninstalled first.
+    // One shared test key, so a new test build installs over the old one and keeps its data. The key and its password
+    // are GitHub Actions secrets, never files in this public repository. Local builds without it use the local debug key.
+    signingConfigs {
+        debug {
+            if (System.getenv("UJI_KEYSTORE")) {
+                storeFile file(System.getenv("UJI_KEYSTORE"))
+                storeType "pkcs12"
+                storePassword System.getenv("UJI_KEYSTORE_PASSWORD").trim()
+                keyAlias "uji"
+                keyPassword System.getenv("UJI_KEYSTORE_PASSWORD").trim()
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false

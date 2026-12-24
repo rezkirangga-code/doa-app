@@ -28,5 +28,5 @@ Roll back: Actions > "Terbitkan isi doa" > Run workflow > write the older versio
 - Reminders use inexact alarms on purpose. They are planned 30 days ahead and renewed each time the app opens.
 - If the phone was off at reminder time, Android may show it shortly after the phone starts.
 - An arrival is recorded only if the reminder is still in the notification shade when the app opens (or is tapped). Swiped away = "tidak tercatat".
-- No signing key is kept here. Each GitHub build gets its own test key, so uninstall the old test app before installing a new build (this clears its data).
+- Every GitHub test build is signed with one test key, so it installs over the previous build and keeps the data. The key lives only in the Actions secrets `UJI_KEYSTORE_BASE64` and `UJI_KEYSTORE_PASSWORD`; the build stops if they are missing or if the certificate is a different one. Never use this key for a store release.
 - The checksum protects against damaged downloads, not against someone taking over the GitHub account: turn on two-factor login.
