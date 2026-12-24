@@ -64,7 +64,10 @@ final class AppUITests: XCTestCase {
     }
 
     func isClear(_ c: XCUIElement) -> Bool {
-        c.isHittable && c.frame.minY >= safeTop && c.frame.maxY <= bottom
+        guard c.exists else { return false }
+        let f = c.frame
+        // Position first: asking a button that is being redrawn whether it can be touched stops the whole test.
+        return !f.isEmpty && f.minX >= 0 && f.minY >= safeTop && f.maxY <= bottom && c.isHittable
     }
 
     /// Scrolls until the control can be touched and is not under the clock, the camera or the home bar.
@@ -147,6 +150,9 @@ final class AppUITests: XCTestCase {
         XCTAssertTrue(find.waitForExistence(timeout: 10))
         find.tap(); find.typeText("Bandung")
         shot("04-kota-cari")
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "no keyboard on screen")
+        XCTAssertLessThanOrEqual(web.searchFields.firstMatch.frame.maxY, bottom, "the keyboard covers the search box")
+        XCTAssertTrue(isClear(control("Kota Bandung")), "the keyboard covers the first result")
         tap("Kota Bandung")
         see("Apa yang sedang kamu doakan?")
         clear("Kembali")
@@ -179,18 +185,26 @@ final class AppUITests: XCTestCase {
         if env["OFFLINE"] == "1" {
             tap("Periksa pembaruan isi")
             see("Belum bisa memeriksa", 30)
+            for _ in 0..<2 { drag(0.6, 0.4) }
             shot("12-tanpa-internet")
         }
         for _ in 0..<8 where !control("Kembali").isHittable { drag(0.3, 0.8) }
         tap("Kembali"); see("Harimu, langkah demi langkah")
 
-        // One complete dzikir.
+        // Closed and opened again: still works, and remembers.
+        app.terminate(); app.launch()
+        see("Harimu, langkah demi langkah", 30); see("Kota Bandung")
+    }
+
+    /// One complete dzikir with every screen on the way, the night colours, and the phone on its side. Also without internet.
+    func testDzikir() {
+        start()
         tap("Harian", exact: true); see("Sunnah harian")
-        tap("Setelah shalat fardhu"); see("Yang akan kamu lalui"); clear("Kembali"); clear("Mulai", exact: true)
+        tap("Setelah shalat fardhu", contains: true); see("Yang akan kamu lalui"); clear("Kembali"); clear("Mulai", exact: true)
         shot("13-pilih")
         tap("Tampilan bacaan"); see("Ukuran tulisan Arab"); clear("Tutup"); reach("Selesai", exact: true); tap("Tutup")
         tap("Kembali"); see("Sunnah harian")
-        tap("Setelah shalat fardhu"); tap("Ringkas", exact: true); tap("Mulai", exact: true)
+        tap("Setelah shalat fardhu", contains: true); tap("Ringkas", exact: true); tap("Mulai", exact: true)
         see("Langkah 1 dari"); clear("Berhenti"); clear("Sebelumnya"); clear("Lanjut")
         shot("14-langkah")
         tap("HR.", contains: true); see("Sumber dan derajat"); clear("Tutup")
@@ -225,6 +239,7 @@ final class AppUITests: XCTestCase {
         XCTAssertTrue(control("Harian", exact: true).isHittable)
         shot("20-mendatar")
         XCUIDevice.shared.orientation = .portrait
+        Thread.sleep(forTimeInterval: 1.5)
 
         // Closed and opened again: still works, and remembers.
         app.terminate(); app.launch()
@@ -262,7 +277,8 @@ final class AppUITests: XCTestCase {
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         tap("Buka pengaturan iPhone")
         XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 20), "iPhone settings did not open")
-        Thread.sleep(forTimeInterval: 2)
+        let row = settings.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Notifications' OR label BEGINSWITH 'Notifikasi'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 60), "the settings page of the app is empty")
         shot("35-pengaturan-iphone")
     }
 

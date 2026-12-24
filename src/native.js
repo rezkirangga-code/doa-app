@@ -177,6 +177,10 @@ if (IOS) {
   addEventListener('touchcancel', () => { from = null; }, { passive: true });
   addEventListener('touchend', e => { const t = e.changedTouches[0]; if (app && from && t.clientX - from.x > 70 && Math.abs(t.clientY - from.y) < 60) app.back(); from = null; }, { passive: true });
 }
+addEventListener('scroll', () => document.documentElement.toggleAttribute('data-scrolled', scrollY > 8), { passive: true });
+// Searching for a city: hide the explanation, so the keyboard does not cover the box. It comes back only after a tap is handled.
+addEventListener('focusin', e => { if (e.target.id === 'cari') e.target.closest('.page').classList.add('search'); });
+addEventListener('focusout', e => { const t = e.target; if (t.id === 'cari') setTimeout(() => { if (!t.value && document.activeElement !== t) t.closest('.page')?.classList.remove('search'); }, 400); });
 quiet(App.addListener('resume', () => { if (app) awake(); }));
 new MutationObserver(bars).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sky'] });
 

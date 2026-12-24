@@ -7,4 +7,10 @@ nav{bottom:calc(18px + var(--sb))}
 .foot{padding-bottom:calc(16px + var(--sb))}
 .sheet{padding-bottom:calc(24px + var(--sb))}
 .legal{display:flex;flex-direction:column;gap:10px;font-size:15px;color:var(--text-2)}.legal h2{font-size:18px;margin-top:10px;color:var(--text)}.legal ul{list-style:disc;padding-left:20px}.legal li+li{margin-top:6px}.legal b{font-weight:500;color:var(--text)}
+/* While scrolling, texts must not run through the clock. */
+body::before{content:'';position:fixed;z-index:4;inset:0 0 auto;height:var(--st);pointer-events:none;opacity:0;background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:opacity .15s}
+[data-scrolled] body::before{opacity:1}
+/* City search: the box and its results stay above the keyboard. */
+.start>[data-a=locate]{margin-top:0}
+.page.search>p,.page.search>[data-a=locate]{display:none}
 .toast{bottom:calc(92px + var(--sb))}
