@@ -1,0 +1,327 @@
+// Test app. Content comes only from content.json; correcting a text there corrects it on every screen.
+{
+const app = document.getElementById('app'), layer = document.getElementById('layer'), say = document.getElementById('say');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const { MIN, DAY } = Engine;
+let C; // content pack
+
+/* ---------- state, kept on this device only ---------- */
+const clone = x => JSON.parse(JSON.stringify(x));
+const KEY = 'doa-uji-1';
+const FRESH = { onboarded: false, latin: true, ar: 'sedang', level: 'Ringkas', city: 'Jakarta Selatan', topics: [], done: {}, resume: null, notes: [], started: false };
+// A city saved before the full list came ("Bogor") moves to its new name ("Kota Bogor").
+const knownCity = n => [n, 'Kota ' + n, FRESH.city].find(x => CITIES.some(c => c.name === x));
+const load = () => { let p; try { p = Object.assign(clone(FRESH), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { p = clone(FRESH); } p.city = knownCity(p.city); return p; };
+let P = load();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch {} };
+let V = { view: 'beranda', shift: 0 }; // what is on screen
+const now = () => Date.now() + V.shift;
+const city = () => CITIES.find(c => c.name === P.city) || CITIES.find(c => c.name === FRESH.city);
+const M = () => Engine.moment(city(), now());
+
+/* ---------- words and small parts ---------- */
+const NAME = { subuh: 'Subuh', terbit: 'Terbit', dhuha: 'Dhuha', dzuhur: 'Dzuhur', ashar: 'Ashar', maghrib: 'Maghrib', isya: 'Isya', tengah: 'Tengah malam', sepertiga: '1/3 malam' };
+const PRAYERS = ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'];
+const local = t => new Date(t + city().tz * 3600000);
+const hm = t => local(t).toISOString().slice(11, 16).replace(':', '.');
+const date = t => local(t).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const left = ms => { const m = Math.max(1, Math.ceil(ms / MIN)), h = Math.floor(m / 60); return h ? `${h} jam${m % 60 ? ` ${m % 60} mnt` : ''}` : `${m} menit`; };
+const I = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const ICO = { back: 'M15 6l-6 6 6 6', close: 'M6 6l12 12M18 6L6 18', go: 'M5 12h14M13 6l6 6-6 6', pin: 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', book: 'M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5zM12 6v13.5', set: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0M6 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0', pen: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', home: 'M4 11l8-7 8 7v9H4z', list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01', heart: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3', tick: 'M5 12.5l4.5 4.5L19 7.5' };
+const SEAL = 'M12 2l2.4 1.8 3-.2.9 2.9 2.4 1.8-1 2.8 1 2.8-2.4 1.8-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9-2.4-1.8 1-2.8-1-2.8 2.4-1.8.9-2.9 3 .2z';
+const timeIcon = (k, s = 26) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${TIME_ICONS[k]}</svg>`;
+const pill = p => `<span class="pill ${esc(p.type)}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="${SEAL}" fill="var(--sl)"/><path d="M8.5 12.2l2.3 2.3 4.7-4.7" fill="none" stroke="var(--tick)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>${esc(p.grade)}</b>${p.grader ? ` (${esc(p.grader)})` : ''}</span></span>`;
+const source = (p, tap = true) => !p ? '' : `<${tap ? 'button class="src" data-a="source"' : 'div class="src"'}>${p.type === 'ulama' ? 'Doa ulama · ' : pill(p)}<${tap ? 'u' : 'span'}>${esc(p.ref)}</${tap ? 'u' : 'span'}></${tap ? 'button' : 'div'}>`;
+const round = (a, icon, label) => `<button class="round" data-a="${a}" aria-label="${label}">${I(ICO[icon])}</button>`;
+const seg = (label, a, opts, val) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([v, t]) => `<button data-a="${a}" data-v="${v}" aria-pressed="${v === val}">${t}</button>`).join('')}</div>`;
+const nav = on => `<nav aria-label="Navigasi utama">${[['beranda', 'Beranda', 'home'], ['harian', 'Harian', 'list'], ['doa', 'Doa', 'heart']].map(([v, t, i]) => `<button data-a="go" data-v="${v}" ${v === on ? 'aria-current="page"' : ''}>${I(ICO[i])}${t}</button>`).join('')}</nav>`;
+const SIZES = [['kecil', '<b>ع</b>Kecil'], ['sedang', '<b>ع</b>Sedang'], ['besar', '<b>ع</b>Besar']];
+const latinSwitch = () => `<button class="switch" role="switch" aria-checked="${P.latin}" data-a="latin">Tampilkan bacaan Latin</button>`;
+
+/* ---------- the day ---------- */
+// flow: which guided steps an item opens. "soon": its page is not ready, so the app shows no claim for it.
+function harian(m) {
+  const t = m.times, end = Engine.milestones(city(), m.day).sepertiga, d = P.done[m.day] || {};
+  const p = PRAYERS.filter(k => t[k] <= now()).pop();
+  const L = [
+    { id: 'tahajud', t: 'Tahajud & witir', w: [m.nightStart, t.subuh], when: 'Sepertiga malam terakhir', s: 'Shalat malam, witir, lalu doamu', flow: 'tahajud' },
+    { id: 'sahur', t: 'Istighfar waktu sahur', w: [m.nightStart, t.subuh], when: 'Menjelang Subuh', s: 'Istighfar, lalu dua doa ampunan', flow: 'sahur' },
+    { id: 'fajar', t: '2 rakaat sebelum Subuh', w: [t.subuh, t.terbit], when: 'Sebelum shalat Subuh', flow: 'fajar' },
+    { id: 'shalat', t: 'Dzikir setelah shalat', w: [t.subuh, end], when: p ? `Setelah shalat fardhu · sekarang ${NAME[p]}` : 'Setelah shalat fardhu', s: 'Istighfar, Ayat Kursi, tasbih', flow: 'h04' },
+    { id: 'pagi', t: 'Dzikir pagi', w: [t.subuh, t.terbit], s: 'Termasuk Sayyidul Istighfar', flow: 'pagi' },
+    { id: 'dhuha', t: 'Shalat Dhuha', w: [t.dhuha, t.dhuhaEnd], s: 'Shalat, lalu istighfar 100×', flow: 'dhuha' },
+    { id: 'rawatib', t: 'Shalat rawatib', w: [t.dzuhur, end], when: 'Bersama shalat fardhu', s: '12 rakaat, bertahap sepanjang hari', flow: 'rawatib', calm: 1 },
+    { id: 'petang', t: 'Dzikir petang', w: [t.ashar, t.maghrib], s: 'Sebelum matahari terbenam', flow: 'petang' },
+    ...(m.friday ? [{ id: 'jumat', t: 'Doa hari Jumat', w: [t.maghrib - 60 * MIN, t.maghrib], when: 'Menjelang Maghrib', s: 'Saat terakhir setelah Ashar', flow: 'jumat' }] : []),
+    { id: 'iqamah', t: 'Doa antara adzan & iqamah', w: [t.subuh, end], when: 'Setiap shalat', s: 'Doa yang tidak ditolak', flow: 'iqamah', calm: 1 },
+    { id: 'tidur', t: 'Sebelum tidur', w: [t.isya, end], s: 'Ayat Kursi, 3 Qul, takbir, tahmid, tasbih', flow: 'tidur', when: 'Setelah Isya, sampai tidur' }
+  ];
+  for (const x of L) {
+    x.when ||= `${hm(x.w[0])}–${hm(x.w[1])}`;
+    const did = d[x.id];
+    x.did = x.id === 'shalat' ? !!(did && did.length) : !!did;
+    if (x.id === 'shalat' && did && did.length) x.s = `Sudah: ${did.map(k => NAME[k]).join(', ')}`;
+    const doneNow = x.id === 'shalat' ? !!(did && p && did.includes(p)) : x.did;
+    x.st = doneNow ? 'done' : now() < x.w[0] ? 'later' : now() < x.w[1] ? 'now' : 'missed';
+  }
+  return L;
+}
+function mark(id, on = true) {
+  const m = M(), d = P.done[m.day] ||= {};
+  if (id === 'shalat') { const p = V.prayer || PRAYERS.filter(k => m.times[k] <= now()).pop() || 'subuh'; const a = d.shalat || []; d.shalat = on ? [...new Set([...a, p])] : a.filter(x => x !== p); }
+  else d[id] = on ? 1 : 0;
+  for (const k of Object.keys(P.done)) if (k < m.day - 7) delete P.done[k];
+  save();
+}
+// The one thing to do now.
+const FLOWINFO = {
+  pagi: { t: 'Dzikir pagi', time: 'waktu dzikir pagi', cta: 'Mulai dzikir pagi', ref: ['pr', 4], q: null },
+  petang: { t: 'Dzikir petang', time: 'waktu dzikir petang', cta: 'Mulai dzikir petang', ref: ['er', 0] },
+  h04: { t: 'Dzikir setelah shalat', cta: 'Mulai dzikir', ref: ['h04r', 2] },
+  dhuha: { t: 'Shalat Dhuha', time: 'waktu Dhuha', cta: 'Mulai Dhuha', ref: ['dhuha', 0] },
+  tidur: { t: 'Sebelum tidur', time: 'menutup hari', cta: 'Mulai', ref: ['tidur', 0] },
+  tahajud: { t: 'Tahajud & witir', time: 'sepertiga malam terakhir', cta: 'Mulai', ref: ['tahajud', 0], q: '“Siapa yang meminta kepada-Ku, Aku beri. Siapa yang memohon ampun kepada-Ku, Aku ampuni.”' },
+  sahur: { t: 'Istighfar waktu sahur', time: 'akhir malam', cta: 'Mulai istighfar', ref: ['sahur', 0] },
+  fajar: { t: '2 rakaat sebelum Subuh', time: 'sebelum shalat Subuh', cta: 'Mulai', ref: ['fajar', 0] },
+  jumat: { t: 'Doa hari Jumat', time: 'saat terakhir setelah Ashar', cta: 'Mulai berdoa', ref: ['jumat', 0], q: '“…Maka carilah ia di saat terakhir setelah Ashar.”' },
+  sendiri: { t: 'Doa dengan bahasamu', cta: 'Mulai berdoa' },
+  istikharah: { t: 'Mengambil keputusan', cta: 'Mulai' }
+};
+const MINUTES = { pr: 5, pl: 13, er: 5, el: 13, h04r: 3, h04l: 7, h04l7: 7, dhuha: 8, tidur: 6, sendiri: 5, tr: 6, tl: 9, tg: 2 };
+function pickNow(m) {
+  const st = Object.fromEntries(harian(m).map(x => [x.id, x.st])), k = m.cur.k, end = m.times.dhuhaEnd;
+  const own = time => ({ f: 'sendiri', time });
+  if (k === 'sepertiga') return st.tahajud !== 'done' ? { f: 'tahajud' } : st.sahur !== 'done' ? { f: 'sahur' } : own('sepertiga malam terakhir');
+  if (k === 'subuh' && st.fajar !== 'done' && now() < m.times.subuh + 20 * MIN) return { f: 'fajar' };
+  if (k === 'ashar' && st.jumat === 'now') return { f: 'jumat' };
+  if (k === 'subuh') return st.pagi !== 'done' ? { f: 'pagi' } : st.shalat !== 'done' ? { f: 'h04', time: 'setelah Subuh' } : own('menunggu Terbit');
+  if (k === 'terbit') return own('menunggu waktu Dhuha');
+  if (k === 'dhuha') return now() < end && st.dhuha !== 'done' ? { f: 'dhuha' } : own('menjelang Dzuhur');
+  if (k === 'ashar') return st.petang !== 'done' ? { f: 'petang' } : st.shalat !== 'done' ? { f: 'h04', time: 'setelah Ashar' } : own('menjelang Maghrib');
+  if (k === 'dzuhur' || k === 'maghrib') return st.shalat !== 'done' ? { f: 'h04', time: `setelah ${NAME[k]}` } : own(`menuju ${NAME[m.next.k]}`);
+  return st.tidur !== 'done' ? { f: 'tidur' } : own('malam yang tenang');
+}
+
+/* ---------- screens ---------- */
+const views = {
+  mulai() { return `<main class="page start">
+    <p class="s">Versi uji · Desember 2026</p>
+    <svg class="arc" viewBox="0 0 240 118" aria-hidden="true"><path d="M16 104 A104 104 0 0 1 224 104" fill="none" stroke="#3C4231" stroke-opacity=".3" stroke-width="1.5" stroke-dasharray="3 6"/><circle cx="31" cy="54" r="5" fill="#9C98BD"/><circle cx="190" cy="31" r="5" fill="#F2A541"/><circle cx="221" cy="80" r="5" fill="#C47F2E"/><circle cx="62" cy="22" r="22" fill="#F2D49B" fill-opacity=".35"/><circle cx="62" cy="22" r="14" fill="#F2D49B"/><path d="M6 104h228" stroke="#3C4231" stroke-opacity=".4" stroke-width="1.5"/></svg>
+    <h1 tabindex="-1">Doa yang tepat, di waktu yang tepat</h1><p>Dipandu langkah demi langkah, dari Subuh sampai sepertiga malam terakhir.</p>
+    <ul class="facts"><li>${I(ICO.book)}Setiap bacaan menyebut sumber dan derajatnya</li><li>${I(ICO.clock)}Mengikuti waktu shalat di kotamu</li><li>${I(ICO.lock)}Tanpa akun. Semuanya tersimpan di perangkatmu</li></ul>
+    <button class="btn" data-a="onb" data-v="bacaan">Mulai</button></main>`; },
+  bacaan() { const t = C.texts[C.flows.h04r.screens[0].text]; return `<main class="page low start">
+    <div class="row">${round('onb:mulai', 'back', 'Kembali')}<span class="s">1 dari 3</span><span class="round" style="visibility:hidden"></span></div>
+    <h2 tabindex="-1">Cara kamu membaca</h2><p class="s">Contohnya langsung terlihat di bawah. Bisa diubah kapan saja.</p>
+    <div class="card" style="padding-block:8px">${latinSwitch()}</div>
+    <div class="col"><span class="c">Ukuran tulisan Arab</span>${seg('Ukuran tulisan Arab', 'size', SIZES, P.ar)}</div>
+    <div class="card read"><span class="l">Contoh · istighfar</span><p class="ar" lang="ar" dir="rtl">${esc(t.ar)}</p>${P.latin ? `<p class="tr">${esc(t.tr)}</p>` : ''}<p class="arti">${esc(t.arti)}</p>${source(C.flows.h04r.screens[0].pill, false)}</div>
+    <button class="btn" data-a="onb" data-v="kota">Lanjut</button></main>`; },
+  kota() { return `<main class="page low start">
+    <div class="row">${round(P.onboarded ? 'back' : 'onb:bacaan', 'back', 'Kembali')}<span class="s">${P.onboarded ? 'Lokasi' : '2 dari 3'}</span><span class="round" style="visibility:hidden"></span></div>
+    <h2 tabindex="-1">Waktu shalat untuk tempatmu</h2><p class="s">Waktu shalat dan momen doa dihitung dari kota yang kamu pilih. Di versi uji ini kota dipilih sendiri, belum otomatis.</p>
+    <label class="hide" for="cari">Cari kota</label><input id="cari" type="search" placeholder="Cari kabupaten atau kota" autocomplete="off" value="${esc(V.q || '')}">
+    <ul class="card list" id="kota">${cityRows()}</ul></main>`; },
+  topik() { return `<main class="page low start">
+    <div class="row">${round(P.onboarded ? 'back' : 'onb:kota', 'back', 'Kembali')}<span class="s">${P.onboarded ? 'Topik doa' : '3 dari 3'}</span><span class="round" style="visibility:hidden"></span></div>
+    <h2 tabindex="-1">Apa yang sedang kamu doakan?</h2><p class="s">Doa yang sesuai akan tampil lebih dulu di halaman Doa. Boleh dilewati.</p>
+    <div class="chips">${GROUPS.map(g => `<button class="chip" data-a="topic" data-v="${esc(g[0])}" aria-pressed="${P.topics.includes(g[0])}">${esc(g[0])}</button>`).join('')}</div>
+    <p class="s">Yang tersimpan hanya topiknya, di perangkat ini. Hajatmu sendiri tidak pernah ditulis atau disimpan.</p>
+    <div class="foot2">${P.onboarded ? '' : '<button class="btn quiet" data-a="skip">Lewati</button>'}<button class="btn" data-a="finishonb">Selesai</button></div></main>`; },
+
+  beranda() {
+    const m = M(), t = now(), a = m.cur, b = m.next, span = b.t - a.t, gone = (t - a.t) / span, rest = b.t - t;
+    const hot = rest <= 20 * MIN || rest / span <= .2, n = pickNow(m), f = FLOWINFO[n.f], L = harian(m), did = L.filter(x => x.did).length;
+    const s = f.ref && C.flows[f.ref[0]].screens[f.ref[1]], next = L.find(x => x.st === 'later');
+    const quote = n.f === 'sendiri' ? `“…sesungguhnya Aku dekat. Aku mengabulkan permohonan orang yang berdoa apabila dia berdoa kepada-Ku.”` : n.f === 'pagi' ? '“Siapa membaca Sayyidul Istighfar di siang hari dengan yakin, lalu wafat sebelum sore, ia termasuk penghuni surga.”' : f.q || s.ilmu;
+    const p = n.f === 'sendiri' ? { type: 'quran', grade: "Qur'an", ref: 'QS. Al-Baqarah 186' } : s.ilmuPill;
+    const r = P.resume && P.resume.day === m.day && C.flows[P.resume.flow] ? P.resume : null, key = flowKey(n.f);
+    const line = m.line.slice(Math.max(0, m.i - 1), m.i + 9), after = PRAYERS.includes(m.cur.k) || m.cur.k === 'tengah';
+    return `<main class="page">
+      <div class="row">${V.shift ? `<button class="chip" data-a="time" data-v="asli">Waktu contoh · akhiri</button>` : '<span class="s">Versi uji</span>'}<span class="row">${round('note', 'pen', 'Tulis catatan uji')}${round('atur', 'set', 'Pengaturan')}</span></div>
+      <h1 class="hide" tabindex="-1">Beranda</h1>
+      <button class="where" data-a="city">${I(ICO.pin, 17)}${esc(P.city)}, Indonesia</button>
+      <p class="clock" id="clock">${date(t)} · ${hm(t)}</p>
+      <div class="count ${hot ? 'urgent' : ''}" id="count"><b>${left(rest)}</b><span>menuju ${NAME[b.k]}</span></div>
+      <div class="meter ${hot ? 'hot' : ''}" id="meter" role="img" aria-label="${left(rest)} lagi menuju ${NAME[b.k]}"><div class="bar">${['subuh', 'sepertiga', 'ashar'].includes(a.k) ? '<span class="win"></span>' : ''}<span class="fill" style="width:${gone * 100}%"></span><span class="dot" style="left:${5 + gone * 90}%">${timeIcon(a.k, 20)}</span></div><div class="row"><span>${NAME[a.k]} ${hm(a.t)}</span><span>${NAME[b.k]} ${hm(b.t)}</span></div></div>
+      <ul class="times" id="times" tabindex="0" aria-label="Jadwal waktu, geser untuk melihat yang lain">${line.map(x => `<li class="${x === a ? 'on' : x.t < a.t ? 'past' : ''}"><span>${timeIcon(x.k)}</span>${NAME[x.k]}<b>${hm(x.t)}</b><em>${x === a ? 'Sekarang' : x === b ? 'Berikutnya' : x.t < a.t ? 'Lewat' : ''}</em></li>`).join('')}</ul>
+      ${r ? `<button class="strip" data-a="resume"><span><b style="font-weight:500">Lanjutkan ${esc(C.flows[r.flow].name.split(' · ')[0].toLowerCase())}</b><br><span class="s">Langkah ${C.flows[r.flow].screens[r.idx].stepNo} dari ${C.flows[r.flow].screens[r.idx].stepTotal}</span></span>${I(ICO.go)}</button>` : ''}
+      <section class="card nowcard"><span class="l" style="font-size:14px"><i class="live"></i>Sekarang · ${n.time || f.time}</span><h2>${f.t}</h2><q>${esc(quote)}</q>${source(p, false)}
+        <button class="btn" data-a="open" data-v="${n.f}">${f.cta} <i>· ± ${MINUTES[key] || C.flows[key].minutes} menit</i> ${I(ICO.go, 17)}</button>
+        ${n.f !== 'h04' && after ? `<button class="link" data-a="open" data-v="h04" style="margin-bottom:-12px">Baru selesai shalat ${NAME[prayerNow(m)]}? Buka dzikir setelah shalat</button>` : ''}
+        ${P.started ? '' : '<p class="note" style="margin:0">Mulai dari kartu ini saja. Yang lain menyusul pelan-pelan.</p>'}</section>
+      <button class="card" data-a="go" data-v="harian"><span class="row" style="width:100%"><h3>Harimu, langkah demi langkah</h3>${I(ICO.go, 18)}</span><span class="s">${did === L.length ? 'Alhamdulillah, semua sunnah hari ini sudah.' : did ? `${did} dari ${L.length} sunnah hari ini sudah, sisanya pelan-pelan saja.` : `${L.length} sunnah dari malam hingga tidur. Ambil yang mudah dulu.`}</span><span class="prog" style="width:100%" aria-hidden="true">${L.map(x => `<i class="${x.did ? 'done' : x.st === 'now' && (x.flow !== n.f || x.calm) ? '' : x.st}"></i>`).join('')}</span>${next ? `<span class="s">Berikutnya: ${esc(next.t)} · ${hm(next.w[0])}</span>` : ''}</button>
+      <section class="col" style="gap:10px"><span class="row"><h3>Doa sesuai keadaan</h3><button class="link" data-a="go" data-v="doa">Lihat semua</button></span><div class="chips"><button class="chip" data-a="open" data-v="istikharah">Mengambil keputusan</button><button class="chip" data-a="open" data-v="sendiri">Doa dengan bahasaku</button></div></section>
+      <section class="card"><span class="l">Ayat hari ini</span><p style="font:300 20px/1.65 var(--read);color:var(--quote)">“${esc(C.ayat.selesai.arti)}”</p><span class="c">${esc(C.ayat.selesai.ref)} · Qur'an Kemenag</span></section>
+    </main>${nav('beranda')}`;
+  },
+
+  harian() {
+    const m = M(), L = harian(m), did = L.filter(x => x.did).length;
+    return `<main class="page low"><div class="col"><span class="s">${esc(P.city)} · ${date(m.day * DAY - city().tz * 3600000)}</span><h1 tabindex="-1">Sunnah harian</h1><p class="s">${did === L.length ? 'Alhamdulillah, semuanya sudah.' : `${did} dari ${L.length} sudah, sisanya pelan-pelan saja.`} Ketuk nama amalan untuk mulai, atau lingkarannya untuk menandai sudah.</p></div>
+      <ul class="path">${L.map(x => `<li class="${(x.soon || x.calm) && x.st === 'now' ? 'later' : x.st}"><button class="mark" data-a="tick" data-v="${x.id}" aria-pressed="${x.st === 'done'}" aria-label="Tandai ${esc(x.t)} sudah"><span>${x.st === 'done' ? I(ICO.tick, 14) : ''}</span></button>
+        <${x.soon ? 'div' : `button data-a="open" data-v="${x.flow}"`} class="body"><span class="l">${x.st === 'now' && x.flow && !x.calm ? 'Sekarang · ' : ''}${esc(x.when)}</span><b>${esc(x.t)}</b>${x.s ? `<span class="s">${esc(x.s)}</span>` : ''}${x.soon ? '<span class="tag">Panduannya sedang disiapkan</span>' : ''}${x.st === 'missed' ? '<span class="tag">Belum sempat, tidak apa-apa.</span>' : ''}</${x.soon ? 'div' : 'button'}></li>`).join('')}</ul>
+    </main>${nav('harian')}`;
+  },
+
+  doa() {
+    const G = [...GROUPS].sort((a, b) => P.topics.includes(b[0]) - P.topics.includes(a[0]));
+    return `<main class="page low"><div class="col"><h1 tabindex="-1">Doa sesuai keadaan</h1><p class="s">Pilih yang paling dekat dengan hatimu hari ini.</p></div>
+      <button class="card nowcard" data-a="open" data-v="sendiri"><span class="l">Untuk hajat apa saja</span><h2 style="font-size:24px">Doa dengan bahasamu, terpandu</h2><span class="s">Siapkan hati, puji Allah, bershalawat, lalu sampaikan hajatmu sendiri. ± 5 menit.</span></button>
+      ${G.map(([g, items]) => `<section class="col"><h3>${esc(g)}</h3><ul class="card list">${items.map(([t, f]) => f ? `<li><button data-a="open" data-v="${f}"><span>${esc(t)}<br><span class="c">${esc(f === 'istikharah' ? 'Shalat dan doa istikharah · Sahih · HR. Bukhari 1166' : C.flows[f].src)}</span></span>${I(ICO.go, 18)}</button></li>` : `<li><div>${esc(t)}<br><span class="c">Bacaannya sedang diperiksa</span></div></li>`).join('')}</ul></section>`).join('')}
+    </main>${nav('doa')}`;
+  },
+
+  atur() {
+    const T = [['asli', 'Waktu asli'], ['subuh', 'Subuh'], ['dhuha', 'Dhuha'], ['dzuhur', 'Dzuhur'], ['ashar', 'Ashar'], ['maghrib', 'Maghrib'], ['isya', 'Isya'], ['sepertiga', '1/3 malam'], ['jumat', 'Jumat sore'], ['hot', '10 menit lagi']];
+    return `<main class="page low" style="padding-bottom:32px"><div class="row">${round('back', 'back', 'Kembali')}<span class="s">Versi uji</span><span class="round" style="visibility:hidden"></span></div><h1 tabindex="-1">Pengaturan</h1>
+      <section class="card"><h3>Coba waktu lain</h3><p class="s">Khusus versi uji. Pindah ke waktu lain untuk melihat layar yang belum waktunya.</p><div class="chips">${T.map(([v, t]) => `<button class="chip" data-a="time" data-v="${v}" aria-pressed="${(V.shift ? V.sim : 'asli') === v}">${t}</button>`).join('')}</div></section>
+      <section class="card"><h3>Bacaan</h3>${latinSwitch()}<span class="c">Ukuran tulisan Arab</span>${seg('Ukuran tulisan Arab', 'size', SIZES, P.ar)}<span class="c">Mode bawaan</span>${seg('Mode bawaan', 'level', [['Ringkas', 'Ringkas'], ['Lengkap', 'Lengkap']], P.level)}</section>
+      <ul class="card list"><li><button data-a="city"><span>Lokasi<br><span class="c">${esc(P.city)}</span></span>${I(ICO.go, 18)}</button></li><li><button data-a="topics"><span>Topik doa<br><span class="c">${P.topics.length ? esc(P.topics.join(', ')) : 'Belum dipilih'}</span></span>${I(ICO.go, 18)}</button></li><li><button data-a="note"><span>Catatan uji<br><span class="c">${P.notes.length ? `${P.notes.length} catatan tersimpan` : 'Tulis yang membingungkan atau salah'}</span></span>${I(ICO.go, 18)}</button></li></ul>
+      <section class="card"><h3>Tentang waktu shalat</h3><p class="s">Dihitung di perangkatmu dengan kaidah Kemenag, ditambah 1 menit agar tidak pernah lebih awal. Ini perkiraan; cocokkan dengan jadwal masjid di dekatmu.</p><h3>Tentang sumber</h3><p class="s">Bacaan diambil dari Al-Qur'an dan hadits Sahih atau Hasan, dan diperiksa ke kitabnya. Satu pengecualian, doa ulama setelah Dhuha, selalu diberi label. Terjemah hadits adalah terjemahan kami sendiri untuk sementara.</p><span class="c">Isi versi ${esc(C.version)}</span></section>
+      <button class="btn quiet" data-a="wipe">${V.wipe ? 'Ketuk lagi untuk menghapus semuanya' : 'Hapus data di perangkat ini'}</button></main>`;
+  },
+
+  pilih() {
+    const o = V.open, key = flowKey(o), F = C.flows[key], steps = []; F.screens.forEach(s => { if (!steps.length || steps[steps.length - 1][0] !== s.stepNo) steps.push([s.stepNo, s.stepName || s.title]); });
+    const X = { pagi: ['Dzikir pagi', 'Waktunya dari Subuh sampai matahari terbit. Ulama berbeda soal batas akhirnya.'], petang: ['Dzikir petang', 'Waktunya dari Ashar sampai Maghrib. Ulama berbeda soal batas awal dan akhirnya.'], h04: ['Dzikir setelah shalat', 'Pilih Ringkas saat waktu sempit, Lengkap saat longgar.'], dhuha: ['Shalat Dhuha', 'Shalat, istighfar 100×, lalu doa ulama yang boleh dilewati.'], tidur: ['Sebelum tidur', 'Tiga amalan yang diajarkan Nabi ﷺ untuk menutup hari.'], sendiri: ['Doa dengan bahasamu', 'Untuk hajat apa saja. Kamu dipandu sampai siap, lalu berdoa dengan kata-katamu sendiri.'], istikharah: ['Mengambil keputusan', 'Doa istikharah dibaca setelah shalat 2 rakaat selain fardhu.'] }[o] || [F.name, F.desc];
+    return `<main class="page low" style="padding-bottom:24px"><div class="row">${round('back', 'back', 'Kembali')}<span class="s">± ${MINUTES[key] || F.minutes} menit</span>${round('look', 'set', 'Tampilan bacaan')}</div>
+      <h1 tabindex="-1" style="font-size:30px">${X[0]}</h1><p class="s" style="font-size:15px">${X[1]}</p>
+      ${o === 'istikharah' ? seg('Cara berdoa', 'mode', [['Terpandu', 'Terpandu'], ['Langsung', 'Langsung ke doanya']], V.mode) : ''}
+      ${['pagi', 'petang', 'h04'].includes(o) || o === 'istikharah' && V.mode === 'Terpandu' ? seg('Ringkas atau Lengkap', 'lvl', [['Ringkas', 'Ringkas'], ['Lengkap', 'Lengkap']], V.level) : ''}
+      ${o === 'h04' ? `<div class="col"><span class="c">Shalat yang baru selesai</span><div class="chips">${PRAYERS.map(k => `<button class="chip" data-a="prayer" data-v="${k}" aria-pressed="${V.prayer === k}">${NAME[k]}</button>`).join('')}</div></div>` : ''}
+      <section class="card" style="gap:6px"><span class="c">Yang akan kamu lalui · ${steps.length === 1 ? `${F.screens.length} bagian` : `${steps.length} langkah`}</span><ol class="steps">${steps.map(([n, t]) => `<li><i>${n}</i>${esc(t)}</li>`).join('')}</ol></section>
+      <button class="btn" data-a="begin" style="position:sticky;bottom:16px">Mulai</button></main>`;
+  },
+
+  langkah() {
+    const F = C.flows[V.flow], s = F.screens[V.idx], t = s.text && C.texts[s.text], last = V.idx === F.screens.length - 1, met = !s.target || V.count >= s.target;
+    const mini = s.ilmu && s.first && s.target >= 10 && s.ilmuShort && !V.ilmu, m = M();
+    const nextLabel = last ? 'Selesai' : s.info ? s.info.next || 'Lanjut' : s.kind === 'amalan' ? 'Sudah shalat, lanjut' : s.kind === 'adab' ? 'Saya siap' : 'Lanjut';
+    return `<main class="page low flow">
+      <div class="row">${round('exit', 'close', 'Berhenti')}<span class="col mid" style="gap:0"><span class="c">${esc(F.name)}</span><span class="l" style="font-size:14px">Langkah ${s.stepNo} dari ${s.stepTotal}${s.partLabel ? ` · ${esc(s.partLabel)}` : ''}</span></span><button class="round" data-a="look" aria-label="Tampilan bacaan">Aa</button></div>
+      <div class="prog" role="progressbar" aria-label="Kemajuan" aria-valuemin="1" aria-valuemax="${s.stepTotal}" aria-valuenow="${s.stepNo}">${Array.from({ length: s.stepTotal }, (_, i) => `<i class="${i < s.stepNo - 1 ? 'done' : i === s.stepNo - 1 ? 'on' : ''}"></i>`).join('')}</div>
+      ${mini ? `<button class="strip" data-a="ilmu" aria-expanded="false"><span><span class="l">Ilmunya dulu · ${esc(s.ilmuKind)}</span><br>${esc(s.ilmuShort)}</span><span class="l">Baca</span></button>` : s.ilmu && s.first ? `<section class="card ilmu"><span class="l">Ilmunya dulu · ${esc(s.ilmuKind)}</span><p>${esc(s.ilmu)}</p>${source(s.ilmuPill, false)}</section>` : ''}
+      <div class="col"><h2 tabindex="-1">${esc(s.title)}</h2>${s.sub ? `<p class="s" style="font-size:15px">${esc(s.sub)}</p>` : ''}</div>
+      ${t ? `<section class="card read"><p class="ar" lang="ar" dir="rtl">${esc(t.ar)}${t.arD ? `<span>${esc(t.arD)}</span>${esc(t.ar2)}` : ''}${s.target > 1 ? `<span class="x" dir="ltr" aria-hidden="true">${s.target}×</span>` : ''}</p>${s.target > 1 ? `<span class="hide">Dibaca ${s.target} kali</span>` : ''}
+        ${P.latin ? `<p class="tr">${esc(t.tr)}${t.trD ? `<span>${esc(t.trD)}</span>${esc(t.tr2)}` : ''}</p>` : ''}<p class="arti">${esc(t.arti)}</p>${s.note ? `<p class="note">${esc(s.note)}</p>` : ''}
+        ${source(s.pill)}${s.target > 1 ? `<button class="tap" data-a="tap" id="tap" style="--p:${Math.min(100, V.count / s.target * 100)}%" aria-label="Ketuk untuk menghitung. ${V.count} dari ${s.target}."><b id="n">${V.count}</b><span>dari ${s.target}</span></button><p class="c hint" id="hint">${hint(s)}</p>` : ''}</section>` : ''}
+      ${s.info ? infoCard(s, m) : s.kind === 'amalan' ? `<section class="card"><span class="c">Waktu Dhuha hari ini · ${esc(P.city)}</span><div class="three"><div><span class="c">Mulai</span><b>${hm(m.times.dhuha)}</b></div><div style="background:var(--soft)"><span class="c">Utama</span><b>${hm(m.times.dhuhaUtama)}</b></div><div><span class="c">Berakhir</span><b>${hm(m.times.dhuhaEnd)}</b></div></div><p>Shalat Dhuha minimal 2 rakaat. Setelah salam, lanjut istighfar.</p><p class="s">Kerjakan shalatnya dulu. Layar ini menunggu, tidak ada hitung mundur.</p>${source(s.pill)}</section>` : ''}
+      ${s.kind === 'adab' ? C.adab.map(a => `<section class="card adab" style="gap:4px"><b>${esc(a.t)}</b><span class="s">${esc(a.d)}</span><span class="l">${esc(a.ref)}</span></section>`).join('') : ''}
+      ${s.kind === 'divider' ? `<section class="card ilmu mid"><span style="color:var(--primary)">${I(ICO.tick, 34)}</span><p class="s" style="font:inherit;font-size:15px">Shalat Dhuha dan istighfar sudah kamu kerjakan, sesuai amalan Nabi ﷺ.</p></section><h3 style="font-size:22px">Doa tambahan dari ulama</h3><p class="s" style="font-size:15px">Bukan dari hadits. Boleh dibaca sebagai doa. Dua bagian, dari kitab I‘ānatuṭ-Ṭālibīn.</p>` : ''}
+      ${s.kind === 'hajat' ? `<section class="card"><p style="font:300 19px/1.55 var(--display)">“…sesungguhnya Aku dekat. Aku mengabulkan permohonan orang yang berdoa apabila dia berdoa kepada-Ku.”</p><span class="c">QS. Al-Baqarah 186 · terjemah Kemenag</span></section><ul class="soft"><li>Tidak perlu kata-kata indah.</li><li>Tidak perlu ditulis.</li><li>Pelan saja, tidak terburu-buru.</li></ul><p class="s" style="padding:0 6px">Doakan juga saudaramu tanpa sepengetahuannya. Malaikat berkata: “Dan untukmu yang serupa.” · Sahih · HR. Muslim 2732</p>` : ''}
+      ${s.kind === 'closing' && F.repeatFrom != null && V.rep < 3 ? `<button class="strip" data-a="repeat"><span>Ulangi doanya tiga kali · sudah ${V.rep} dari 3<br><span class="c">Nabi ﷺ biasa mengulang doanya tiga kali · Sahih · HR. Muslim 1794</span></span>${I(ICO.go, 18)}</button>` : ''}
+      <div class="foot">${round('prev', 'back', 'Sebelumnya')}${s.kind === 'divider' ? '<button class="btn quiet" data-a="done">Lewati, selesai</button><button class="btn" data-a="next">Baca doanya</button>' : `${s.skippable && !last ? '<button class="btn quiet" data-a="done">Lewati</button>' : ''}<button class="btn ${met ? '' : 'quiet'}" data-a="next" id="next">${nextLabel}</button>`}</div></main>`;
+  },
+
+  selesai() {
+    const L = harian(M()), nx = L.find(x => x.flow && x.st === 'now' && !x.calm && x.id !== V.was) || L.find(x => x.flow && x.st === 'later' && x.w[0] > now()), q = C.ayat.selesai;
+    return `<main class="page mid" style="padding:64px 22px 28px"><span style="color:var(--on-primary);background:var(--primary);border-radius:50%;width:56px;height:56px;display:grid;place-items:center">${I(ICO.tick, 30)}</span><h1 tabindex="-1">Alhamdulillah</h1><p class="s" style="font-size:15px">${esc(C.flows[V.flow].name)} selesai</p>
+      <section class="card mid" style="width:100%"><p class="ar" lang="ar" dir="rtl" style="text-align:center">${esc(q.ar)}</p>${P.latin ? `<p class="tr" style="margin:0">${esc(q.tr)}</p>` : ''}<p style="font:300 17px/1.6 var(--read);color:var(--quote)">“${esc(q.arti)}”</p><span class="c">${esc(q.ref)} · Qur'an Kemenag</span></section>
+      ${nx ? nx.st === 'now' ? `<button class="strip" data-a="open" data-v="${nx.flow}"><span><span class="l">Bila masih sempat</span><br>${esc(nx.t)}</span>${I(ICO.go)}</button>` : `<p class="s">Berikutnya di harimu: ${esc(nx.t)}, pukul ${hm(nx.w[0])}.</p>` : ''}
+      <button class="strip" data-a="guide"><span>Kenapa doa terasa belum dijawab?</span>${I(ICO.go)}</button>
+      <button class="btn" data-a="go" data-v="beranda">Kembali ke Beranda</button><button class="link" data-a="note">Ada yang membingungkan? Tulis catatan</button></main>`;
+  },
+  panduan() { const q = C.ayat.dekat; return `<main class="page low" style="padding-bottom:28px"><div class="row">${round('back', 'back', 'Kembali')}<button class="round" data-a="look" aria-label="Tampilan bacaan">Aa</button></div><h2 tabindex="-1">Kenapa doa terasa belum dijawab?</h2><p class="s" style="font-size:15px">Bukan untuk menyalahkan diri. Ini yang diajarkan Al-Qur'an dan hadits tentang doa yang belum terlihat jawabannya.</p>
+      <section class="card read"><p class="ar" lang="ar" dir="rtl">${esc(q.ar)}</p>${P.latin ? `<p class="tr">${esc(q.tr)}</p>` : ''}<p class="arti">${esc(q.arti)}</p><span class="c" style="margin-top:10px">${esc(q.ref)} · Qur'an Kemenag</span></section>
+      ${C.guide.map(g => `<section class="card" style="gap:6px"><h3>${esc(g.t)}</h3><p style="font-size:15px;color:var(--quote)">${esc(g.d)}</p><span class="c">${esc(g.ref)}</span></section>`).join('')}
+      <p class="hint" style="font:300 18px/1.6 var(--read)">Teruslah berdoa. Jawabannya bisa datang dalam bentuk yang tidak kamu duga.</p><button class="btn" data-a="back">Kembali</button></main>`; }
+};
+const GROUPS = [['Hati & perasaan', [['Gelisah & sedih', 'gelisah'], ['Takut & cemas', 'takut'], ['Saat marah', 'marah']]], ['Rezeki & utang', [['Terlilit utang', 'utang'], ['Rezeki yang baik', 'rezeki']]], ['Kesehatan', [['Saat sakit', 'sakit'], ['Mendoakan yang sakit', 'jenguk']]], ['Keputusan & ujian', [['Mengambil keputusan', 'istikharah'], ['Ditimpa musibah', 'musibah']]], ['Keluarga', [['Untuk orang tua', 'ortu'], ['Untuk pasangan & anak', 'keluarga']]], ['Syukur', [['Saat mendapat nikmat', 'nikmat']]]];
+// An act without a recitation: its times today, how to do it, or a short table.
+const infoCard = (s, m) => { const f = s.info, T = k => k === 'malam' ? m.nightStart : m.times[k]; return `<section class="card">${f.times ? `<span class="c">Hari ini · ${esc(P.city)}</span><div class="three" style="grid-template-columns:repeat(${f.times.length},1fr)">${f.times.map(([t, k]) => `<div><span class="c">${esc(t)}</span><b>${hm(T(k))}</b></div>`).join('')}</div>` : ''}${f.rows ? `<ul class="rak">${f.rows.map(([t, n]) => `<li><span>${esc(t)}</span><b>${esc(n)}</b></li>`).join('')}</ul>` : ''}${(f.lines || []).map(x => `<p class="s" style="font-size:15px">${esc(x)}</p>`).join('')}${source(s.pill)}</section>`; };
+const cityRows = () => { const q = (V.q || '').trim().toLowerCase(), r = CITIES.filter(c => (c.name + ' ' + c.prov + ' ' + c.seat).toLowerCase().includes(q)); return r.length ? r.map(c => `<li><button data-a="pickcity" data-v="${esc(c.name)}"><span>${esc(c.name)}<br><span class="c">${esc(c.prov)}</span></span>${c.name === P.city ? I(ICO.tick, 18) : ''}</button></li>`).join('') : '<li><div>Tidak ditemukan. Coba nama kabupaten atau kotanya.</div></li>'; };
+const hint = s => V.count >= s.target ? 'Sudah cukup. Boleh lanjut, atau terus berdzikir.' : 'Ketuk lingkaran. Boleh berhenti kapan saja.';
+const prayerNow = m => PRAYERS.filter(k => m.times[k] <= now()).pop() || 'isya';
+function flowKey(o) {
+  const long = (V.view === 'pilih' ? V.level : P.level) === 'Lengkap';
+  if (o === 'pagi') return long ? 'pl' : 'pr';
+  if (o === 'petang') return long ? 'el' : 'er';
+  if (o === 'h04') return !long ? 'h04r' : (V.prayer || prayerNow(M())) === 'subuh' ? 'h04l' : 'h04l7';
+  if (o === 'istikharah') return V.mode === 'Langsung' ? 'tg' : long ? 'tl' : 'tr';
+  return o;
+}
+
+/* ---------- drawing ---------- */
+function draw(focus) {
+  const k = M().cur.k, root = document.documentElement;
+  root.dataset.sky = ['isya', 'tengah', 'sepertiga'].includes(k) ? 'malam' : k === 'maghrib' ? 'maghrib' : k === 'ashar' ? 'ashar' : k === 'subuh' ? 'subuh' : 'siang';
+  if (!P.onboarded) root.dataset.sky = 'subuh';
+  root.dataset.ar = P.ar;
+  app.innerHTML = (views[V.view] || views.beranda)();
+  const times = document.getElementById('times'); if (times) { const on = times.querySelector('.on'); times.scrollLeft = on.offsetLeft - times.firstElementChild.offsetLeft; }
+  if (focus) { scrollTo(0, 0); app.querySelector('h1,h2')?.focus({ preventScroll: true }); }
+}
+function go(view, extra) { V = Object.assign(V, { from: V.view, view, wipe: false }, extra); draw(true); if (['beranda', 'harian', 'doa'].includes(view)) try { history.replaceState(null, '', '#' + view); } catch {} }
+function sheet(title, html) { layer.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="row"><h2 tabindex="-1">${esc(title)}</h2>${round('close', 'close', 'Tutup')}</div>${html}</div>`; app.inert = true; layer.querySelector('h2').focus(); }
+function close() { layer.innerHTML = ''; app.inert = false; }
+function toast(t) { document.querySelector('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast'; d.role = 'status'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 2600); }
+const lookSheet = () => sheet('Tampilan bacaan', `${latinSwitch()}<span class="c">Ukuran tulisan Arab</span>${seg('Ukuran tulisan Arab', 'size', SIZES, P.ar)}<button class="btn" data-a="close">Selesai</button>`);
+function sourceSheet() {
+  const s = C.flows[V.flow].screens[V.idx];
+  sheet('Sumber dan derajat', `${source(s.pill, false)}<p class="s">${esc(s.sheet.book)}</p><dl class="layers">${[['Teks', s.sheet.text], ['Waktu', s.sheet.timing], ['Keutamaan', s.sheet.virtue], ['Urutan', s.sheet.order]].filter(x => x[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><p class="c">“Tidak diklaim” berarti aplikasi tidak menyatakan ada dalil khusus untuk hal itu.</p><button class="strip" data-a="note"><span>Laporkan kesalahan<br><span class="c">Teks, Latin, arti, nomor atau derajat keliru?</span></span>${I(ICO.go, 18)}</button>`);
+}
+const CATS = ['Teks Arab', 'Latin', 'Arti', 'Sumber', 'Sulit dibaca', 'Bingung', 'Lainnya'];
+function noteSheet() {
+  sheet('Catatan uji', `${V.where ? `<p class="s">Tentang: ${esc(V.where)}</p>` : ''}<div class="chips">${CATS.map(c => `<button class="chip" data-a="cat" data-v="${c}" aria-pressed="${V.cat === c}">${c}</button>`).join('')}</div>
+    <label class="c" for="isi">Di mana kamu terhenti, apa yang sulit dibaca, atau apa yang salah?</label><textarea id="isi">${esc(V.draft || '')}</textarea><button class="btn" data-a="savenote">Simpan catatan</button>
+    ${P.notes.length ? `<button class="btn quiet" data-a="copy">Salin ${P.notes.length} catatan untuk dikirim</button><ul class="col">${P.notes.map((n, i) => `<li class="row"><span class="s">${esc(n.cat)} · ${esc(n.where)}<br>${esc(n.text)}</span><button class="link" style="flex:none" data-a="delnote" data-v="${i}">Hapus</button></li>`).join('')}</ul>` : '<p class="c">Catatan disimpan di perangkat ini dan tidak terkirim otomatis. Nanti bisa disalin lalu dikirim, misalnya lewat WhatsApp.</p>'}`);
+}
+function whereAmI() { if (V.view === 'langkah') { const F = C.flows[V.flow], s = F.screens[V.idx]; return `${F.name}, langkah ${s.stepNo}${s.partLabel ? ` ${s.partLabel}` : ''}: ${s.title}${s.pill ? ` (${s.pill.ref})` : ''}`; } return { beranda: 'Beranda', harian: 'Harian', doa: 'Doa', atur: 'Pengaturan', selesai: 'Halaman selesai' }[V.view] || V.view; }
+const keep = () => { P.resume = { flow: V.flow, open: V.open, prayer: V.prayer, idx: V.idx, count: V.count, day: M().day }; save(); };
+const step = i => { V.idx = i; V.count = 0; V.ilmu = false; keep(); draw(true); };
+function finish() { const id = { pagi: 'pagi', petang: 'petang', h04: 'shalat', dhuha: 'dhuha', tidur: 'tidur', tahajud: 'tahajud', sahur: 'sahur', fajar: 'fajar', rawatib: 'rawatib', jumat: 'jumat', iqamah: 'iqamah' }[V.open]; if (id) mark(id); P.resume = null; save(); go('selesai', { was: id }); }
+
+/* ---------- actions ---------- */
+const A = {
+  go: v => go(v), onb: v => go(v), back: () => go(V.view === 'panduan' ? 'selesai' : V.view === 'pilih' ? V.home : V.view === 'kota' || V.view === 'topik' ? V.home2 || 'atur' : 'beranda'),
+  latin() { P.latin = !P.latin; save(); refresh(); }, size(v) { P.ar = v; save(); refresh(); }, level(v) { P.level = v; save(); draw(); },
+  topic(v) { P.topics = P.topics.includes(v) ? P.topics.filter(x => x !== v) : [...P.topics, v]; save(); draw(); },
+  skip() { P.topics = []; A.finishonb(); }, finishonb() { const first = !P.onboarded; P.onboarded = true; save(); go(first ? 'beranda' : V.home2 || 'atur'); },
+  pickcity(v) { P.city = v; save(); V.q = ''; P.onboarded ? go(V.home2 || 'beranda') : go('topik'); },
+  city: () => go('kota', { home2: V.view, q: '' }), topics: () => go('topik', { home2: V.view }), atur: () => go('atur'),
+  time(v) { V.shift = 0; if (v !== 'asli') { const m = M(), t = { ...m.times }; V.shift = (v === 'jumat' ? Engine.milestones(city(), m.day + (12 - new Date(m.day * DAY).getUTCDay()) % 7).maghrib - 30 * MIN : v === 'hot' ? m.next.t - 10 * MIN : v === 'sepertiga' ? m.nightStart + 15 * MIN : t[v] + 15 * MIN) - Date.now(); V.sim = v; toast(v === 'hot' ? '10 menit sebelum waktu berikutnya' : `Sekarang seolah-olah ${NAME[v] || 'Jumat sore'}`); } go('beranda'); },
+  tick(v) { const x = harian(M()).find(y => y.id === v); V.prayer = null; mark(v, x.st !== 'done'); draw(); },
+  open(v) { const home = ['beranda', 'harian', 'doa'].includes(V.view) ? V.view : 'beranda'; go('pilih', { open: v, home, level: P.level, mode: 'Terpandu', prayer: v === 'h04' ? prayerNow(M()) : null }); },
+  lvl(v) { V.level = v; draw(); }, mode(v) { V.mode = v; draw(); }, prayer(v) { V.prayer = v; draw(); },
+  begin() { const f = flowKey(V.open); P.started = true; go('langkah', { flow: f, idx: 0, count: 0, rep: 1, ilmu: false }); keep(); },
+  resume() { const r = P.resume; go('langkah', { flow: r.flow, open: r.open, prayer: r.prayer, idx: r.idx, count: r.count || 0, rep: 1, home: 'beranda', ilmu: false }); },
+  next() { V.idx === C.flows[V.flow].screens.length - 1 ? finish() : step(V.idx + 1); },
+  prev() { if (V.idx) step(V.idx - 1); else { P.resume = null; save(); go('pilih', { level: /l7?$/.test(V.flow) && V.flow !== 'sendiri' ? 'Lengkap' : 'Ringkas' }); } },
+  done: finish, repeat() { V.rep++; step(C.flows[V.flow].repeatFrom); }, ilmu() { V.ilmu = true; draw(); },
+  tap() {
+    const s = C.flows[V.flow].screens[V.idx], b = document.getElementById('tap'); V.count++;
+    document.getElementById('n').textContent = V.count; b.style.setProperty('--p', Math.min(100, V.count / s.target * 100) + '%'); b.setAttribute('aria-label', `Ketuk untuk menghitung. ${V.count} dari ${s.target}.`);
+    const full = V.count === s.target; try { navigator.vibrate?.(full ? [30, 60, 30] : 10); } catch {}
+    if (full) { document.getElementById('next').classList.remove('quiet'); document.getElementById('hint').textContent = hint(s); say.textContent = `Selesai, ${s.target} kali.`; } else if (V.count % 10 === 0) say.textContent = V.count;
+    keep();
+  },
+  exit: () => sheet('Berhenti di sini?', `<p class="s" style="font-size:15px">Belum sempat selesai, tidak apa-apa. Langkahmu tersimpan hari ini, dan bisa dilanjutkan dari Beranda.</p><button class="btn" data-a="close">Lanjutkan</button><button class="btn quiet" data-a="leave">Berhenti di sini</button>`),
+  leave() { close(); go(V.home || 'beranda'); }, look: lookSheet, source: sourceSheet, close, guide: () => go('panduan'),
+  note() { V.where = whereAmI(); V.cat = V.view === 'langkah' ? 'Teks Arab' : 'Bingung'; noteSheet(); },
+  cat(v) { V.draft = document.getElementById('isi').value; V.cat = v; noteSheet(); },
+  savenote() { const text = document.getElementById('isi').value.trim(); if (!text && V.cat === 'Lainnya') return toast('Tulis catatannya dulu'); P.notes.push({ cat: V.cat, where: V.where, text, at: Date.now() }); save(); V.draft = ''; close(); toast('Catatan tersimpan di perangkat ini'); if (V.view === 'atur') draw(); },
+  delnote(v) { P.notes.splice(+v, 1); save(); noteSheet(); },
+  async copy() { const txt = `Catatan uji (isi ${C.version})\n` + P.notes.map((n, i) => `${i + 1}. [${n.cat}] ${n.where}\n   ${n.text || '-'}`).join('\n'); try { await navigator.clipboard.writeText(txt); toast('Tersalin. Tempel di WhatsApp.'); } catch { const t = document.getElementById('isi'); t.value = txt; t.select(); toast('Tekan lama teksnya, lalu salin'); } },
+  wipe() { if (!V.wipe) { V.wipe = true; return draw(); } try { localStorage.removeItem(KEY); } catch {} P = clone(FRESH); V.shift = 0; go('mulai'); }
+};
+const refresh = () => { draw(); if (layer.innerHTML) lookSheet(); };
+document.addEventListener('click', e => { if (e.target === layer) return close(); const b = e.target.closest('[data-a]'); if (!b) return; const [a, v] = b.dataset.a.split(':'); A[a]?.(b.dataset.v ?? v); });
+document.addEventListener('input', e => { if (e.target.id === 'cari') { V.q = e.target.value; document.getElementById('kota').innerHTML = cityRows(); } if (e.target.id === 'isi') V.draft = e.target.value; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && layer.innerHTML) close(); });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (P.onboarded && ['beranda', 'harian', 'doa'].includes(h) && h !== V.view) go(h); });
+// Keep the clock honest without disturbing someone who is reading.
+let lastMin = 0; setInterval(() => { const n = Math.floor(now() / MIN); if (n !== lastMin && C && V.view === 'beranda' && !layer.innerHTML) { const y = document.getElementById('times')?.scrollLeft; draw(); const t = document.getElementById('times'); if (t && y != null) t.scrollLeft = y; } lastMin = n; }, 5000);
+
+async function boot(old) {
+  try { const r = await fetch('content.json'); if (!r.ok) throw r.status; C = await r.json(); }
+  catch { app.innerHTML = '<p class="wait">Isi doa belum bisa dimuat. Periksa koneksi, lalu buka lagi halaman ini.</p>'; return; }
+  const h = location.hash.slice(1);
+  if (old && old.V) { V = old.V; if (old.P) P = old.P; } else V.view = P.onboarded ? (['beranda', 'harian', 'doa'].includes(h) ? h : 'beranda') : 'mulai';
+  if (V.flow && !C.flows[V.flow]?.screens[V.idx]) V.view = 'beranda';
+  if (P.resume && !C.flows[P.resume.flow]?.screens[P.resume.idx]) P.resume = null;
+  draw();
+}
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({ V, P }));
+hot?.ready ? hot.ready(boot) : boot(hot?.data);
+}

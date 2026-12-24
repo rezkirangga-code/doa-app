@@ -1,0 +1,181 @@
+// Everything the phone app adds to the web test app: content updates, the reminder, the back button.
+// The web files in web/ stay as they are; scripts/build.mjs connects them to this file.
+import { registerPlugin, SystemBars } from '@capacitor/core';
+import { App } from '@capacitor/app';
+import { LocalNotifications as LN } from '@capacitor/local-notifications';
+import { Geolocation } from '@capacitor/geolocation';
+import { Share } from '@capacitor/share';
+import { nearest, moved } from './location.js';
+import { contentStore } from './update.js';
+import { planPagi, FIRST_ID, TEST_ID } from './plan.js';
+
+const ReminderLog = registerPlugin('ReminderLog'); // our own small Android part
+const CHANNEL = 'pengingat', LOGKEY = 'doa-pengingat', HOUR = 3600000, MIN = 60000;
+const AFTER = [15, 30, 45];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const quiet = p => Promise.resolve(p).catch(() => null);
+
+let app, P, store, permission = 'prompt', status = '', checked = 0, sig = '', timer, queue = Promise.resolve(), pendingOpen = false;
+
+/* ---------- content ---------- */
+const sha256 = async text => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('');
+async function content() {
+  const get = async f => (await fetch(f)).json();
+  const [pack, release, config] = await Promise.all([get('content.json'), get('release.json'), get('config.json')]);
+  store = contentStore({ storage: localStorage, fetch: (...a) => fetch(...a), sha256, bundled: { pack, release }, base: config.contentBase });
+  return store.active();
+}
+async function update(byHand) {
+  if (!byHand && Date.now() - checked < HOUR) return;
+  checked = Date.now();
+  if (byHand) { status = 'Memeriksa…'; app.redraw(); }
+  const r = await store.check();
+  if (r.status === 'updated') {
+    const now = app.setContent(r.pack);
+    status = now ? `Isi diperbarui ke versi ${r.version}.` : `Versi ${r.version} siap, dipakai saat aplikasi dibuka lagi.`;
+  } else status = { current: 'Isi sudah yang terbaru.', offline: 'Belum bisa memeriksa. Isi yang ada tetap dipakai.', rejected: `Pembaruan ditolak (${r.why}). Isi yang ada tetap dipakai.`, off: 'Alamat pembaruan belum dipasang di versi ini.' }[r.status];
+  if (byHand) app.redraw();
+}
+
+/* ---------- reminder ---------- */
+const readLog = () => { try { return Object.assign({ plan: {}, arrived: {} }, JSON.parse(localStorage.getItem(LOGKEY) || '{}')); } catch { return { plan: {}, arrived: {} }; } };
+const writeLog = l => { try { localStorage.setItem(LOGKEY, JSON.stringify(l)); } catch {} };
+const wanted = () => (P.remind?.on ? { after: AFTER.includes(P.remind.after) ? P.remind.after : 30 } : null);
+
+function reschedule(force) {
+  const civil = Math.floor((Date.now() + app.city().tz * HOUR) / Engine.DAY);
+  const s = JSON.stringify([wanted(), P.city, civil, P.done[civil]?.pagi]);
+  if (!force && s === sig) return queue;
+  sig = s;
+  return queue = queue.then(async () => {
+    const w = wanted(), log = readLog(), now = Date.now();
+    const plan = w ? planPagi({ engine: Engine, city: app.city(), now, after: w.after, done: P.done }) : [];
+    const old = ((await quiet(LN.getPending()))?.notifications || []).filter(n => n.id >= FIRST_ID).map(n => ({ id: n.id }));
+    if (old.length) await quiet(LN.cancel({ notifications: old }));
+    for (const [id, at] of Object.entries(log.plan)) if (at > now || at < now - 14 * Engine.DAY) { delete log.plan[id]; delete log.arrived[id]; }
+    if (plan.length && await allowed()) {
+      try {
+        await LN.schedule({ notifications: plan.map(x => note(x.id, x.at, 'Waktunya dzikir pagi', `Sampai matahari terbit pukul ${app.hm(x.terbit)}. Pelan saja, sebisanya.`)) });
+        plan.forEach(x => { log.plan[x.id] = x.at; });
+      } catch { sig = ''; }
+    }
+    writeLog(log);
+  }).catch(() => { sig = ''; });
+}
+// isExactNotification false: a few minutes late is fine, and no special alarm permission is needed.
+const note = (id, at, title, body) => ({ id, title, body, channelId: CHANNEL, isExactNotification: false, autoCancel: false, schedule: { at: new Date(at), allowWhileIdle: true }, extra: { open: 'pagi' } });
+async function allowed() { permission = (await quiet(LN.checkPermissions()))?.display || 'denied'; return permission === 'granted'; }
+async function ask() {
+  if (!await allowed()) permission = (await quiet(LN.requestPermissions()))?.display || 'denied';
+  return permission === 'granted';
+}
+// Android tells us when a reminder really appeared; keep that next to the planned time.
+async function collect() {
+  const got = (await quiet(ReminderLog.arrivals()))?.items || [], log = readLog();
+  got.forEach(x => { if (log.plan[x.id] && !log.arrived[x.id]) log.arrived[x.id] = x.at; });
+  writeLog(log);
+}
+function rows() {
+  const log = readLog(), now = Date.now();
+  return Object.entries(log.plan).filter(([, at]) => at <= now).sort((a, b) => b[1] - a[1]).map(([id, at]) => {
+    const got = log.arrived[id], late = got && Math.max(0, Math.round((got - at) / MIN));
+    return `${+id === TEST_ID ? 'Percobaan' : 'Dzikir pagi'} · ${app.dayName(at)} · rencana ${app.hm(at)} · ${got ? `muncul ${app.hm(got)} (${late ? `terlambat ${late} menit` : 'tepat waktu'})` : 'kemunculannya tidak tercatat'}`;
+  });
+}
+
+/* ---------- location: approximate, on the phone, always asks first ---------- */
+const zone = () => -new Date().getTimezoneOffset() / 60;
+let located = 0;
+async function here(ask) {
+  let p = (await quiet(Geolocation.checkPermissions()))?.coarseLocation;
+  if (p !== 'granted' && ask) p = (await quiet(Geolocation.requestPermissions({ permissions: ['coarseLocation'] })))?.coarseLocation;
+  if (p !== 'granted') return { denied: true };
+  const g = await quiet(Geolocation.getCurrentPosition({ enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 }));
+  return g ? { lat: g.coords.latitude, lon: g.coords.longitude } : {};
+}
+const button = (a, v, text, soft) => `<button class="btn${soft ? ' quiet' : ''}" data-a="${a}" data-v="${esc(v)}">${esc(text)}</button>`;
+const line = t => `<p class="s" style="font-size:15px">${esc(t)}</p>`;
+const about = n => n.far ? line(`Jaraknya sekitar ${Math.round(n.km)} km darimu, jadi waktunya bisa berbeda beberapa menit. Kalau kamu di luar Indonesia, jangan pakai jadwal ini.`) : '';
+function offer(n) { app.sheet('Kota terdekat', line('Kalau tempatmu di dekat perbatasan, pilih yang sesuai alamatmu.') + about(n) + [n.city, ...n.others].map((c, i) => button('usecity', c.name, i ? c.name : `${c.name}, ${c.prov}`, i > 0)).join('') + button('close', '', 'Pilih dari daftar', true)); }
+// After a trip. Without a position (flight mode, location off) the last city simply stays.
+async function checkMoved() {
+  if (!P.auto || !P.onboarded || Date.now() - located < HOUR / 2) return;
+  located = Date.now();
+  const h = await here(false); if (h.lat == null || !app.idle()) return;
+  const n = moved(CITIES, h, zone(), P.city, P.notCity); if (!n) return;
+  app.sheet('Sepertinya kamu di kota lain', line(`Kamu dekat ${n.city.name}, sedangkan jadwalmu ${P.city}.`) + about(n) + button('usecity', n.city.name, `Pakai jadwal ${n.city.name}`) + button('keepcity', n.city.name, `Tetap ${P.city}`, true) + '<p class="c">Kota tidak pernah diganti tanpa bertanya.</p>');
+}
+
+async function share(text) {
+  try { await Share.share({ text, dialogTitle: 'Kirim catatan' }); return true; }
+  catch (e) { return /cancel/i.test(e?.message || ''); }
+}
+
+/* ---------- settings, drawn inside the app's own Pengaturan ---------- */
+function settings(version) {
+  const w = wanted(), log = readLog(), next = Object.entries(log.plan).filter(([id, at]) => +id >= FIRST_ID && at > Date.now()).map(x => x[1]).sort()[0], r = rows();
+  return `<section class="card"><h3>Pengingat</h3>
+    <button class="switch" role="switch" aria-checked="${!!w}" data-a="remind">Ingatkan dzikir pagi</button>
+    ${w ? `<span class="c">Menit setelah Subuh</span><div class="seg" role="group" aria-label="Menit setelah Subuh">${AFTER.map(n => `<button data-a="remindafter" data-v="${n}" aria-pressed="${n === w.after}">${n} menit</button>`).join('')}</div>
+      ${permission === 'granted' ? `<p class="s">${next ? `Berikutnya ${app.dayName(next)}, sekitar pukul ${app.hm(next)}. ` : ''}Bisa terlambat beberapa menit, tergantung pengaturan baterai ponselmu.</p>` : '<p class="note" style="margin:0">Izin notifikasi belum aktif, jadi pengingat belum bisa muncul. Aktifkan lewat info aplikasi.</p>'}
+      <p class="s">Kalau pengingat tidak muncul, buka info aplikasi. Di Xiaomi, Oppo, atau Vivo, izinkan mulai otomatis dan lepaskan batas baterai.</p>
+      <button class="btn quiet" data-a="appinfo">Buka info aplikasi</button>
+      <button class="btn quiet" data-a="remindtest">Coba, muncul 1 menit lagi</button>` : '<p class="s">Satu pengingat lembut setiap pagi. Tidak muncul kalau dzikir pagi hari itu sudah selesai.</p>'}
+    ${r.length ? `<h3>Catatan pengingat</h3><ul class="col">${r.map(x => `<li class="s">${esc(x)}</li>`).join('')}</ul><button class="link" data-a="copylog">Kirim catatan pengingat</button>` : ''}</section>
+    <section class="card"><h3>Isi doa</h3><p class="s">Perbaikan teks bisa masuk tanpa memasang ulang aplikasi. Isi sekarang versi ${esc(version)}.</p><button class="btn quiet" data-a="checkcontent">Periksa pembaruan isi</button>${status ? `<p class="s" role="status">${esc(status)}</p>` : ''}</section>
+    <ul class="card list"><li><button data-a="legal" data-v="privasi"><span>Kebijakan privasi</span></button></li><li><button data-a="legal" data-v="ketentuan"><span>Ketentuan penggunaan</span></button></li></ul>`;
+}
+const logText = () => { const r = rows(); return r.length ? `\nCatatan pengingat (${/\(([^)]*)\)/.exec(navigator.userAgent)?.[1] || 'perangkat tidak diketahui'})\n${r.map(x => `- ${x}`).join('\n')}` : ''; };
+const actions = {
+  async remind() {
+    if (wanted()) P.remind.on = false;
+    else { P.remind = { after: P.remind?.after || 30, on: true }; await ask(); }
+    app.save(); await reschedule(true); app.redraw();
+  },
+  async remindafter(v) { P.remind.after = +v; app.save(); await reschedule(true); app.redraw(); },
+  async remindtest() {
+    if (!await ask()) return app.redraw();
+    const at = Date.now() + MIN, log = readLog();
+    await quiet(ReminderLog.forget({ id: TEST_ID }));
+    if (!await quiet(LN.schedule({ notifications: [note(TEST_ID, at, 'Percobaan pengingat', 'Kalau ini muncul, pengingatnya bekerja.')] }))) return app.toast('Percobaan belum bisa dijadwalkan');
+    log.plan[TEST_ID] = at; delete log.arrived[TEST_ID]; writeLog(log);
+    app.toast('Tutup aplikasi dan tunggu sekitar 1 menit');
+  },
+  appinfo: () => quiet(ReminderLog.openAppInfo()),
+  async copylog() { if (await share(logText().trim())) return; try { await navigator.clipboard.writeText(logText().trim()); app.toast('Tersalin. Tempel di WhatsApp.'); } catch { app.toast('Belum bisa disalin'); } },
+  checkcontent: () => update(true),
+  async locate() {
+    app.toast('Mencari kotamu…');
+    const h = await here(true); located = Date.now();
+    if (h.denied) return app.sheet('Tidak apa-apa, pilih kotamu saja', line('Izin lokasi belum diberikan. Pilih kota dari daftar, atau nyalakan izinnya nanti di info aplikasi.') + button('close', '', 'Pilih kota sendiri') + button('appinfo', '', 'Buka info aplikasi', true));
+    if (h.lat == null) return app.sheet('Lokasi belum terbaca', line('Periksa apakah lokasi ponselmu menyala, lalu coba lagi. Kamu juga bisa memilih kota dari daftar.') + button('close', '', 'Pilih kota sendiri'));
+    const n = nearest(CITIES, h, zone());
+    n ? offer(n) : app.sheet('Kotamu belum ada di daftar', line('Saat ini baru tersedia kota di Indonesia, sesuai zona waktu ponselmu. Pilih kota sendiri dari daftar.') + button('close', '', 'Pilih kota sendiri'));
+  },
+  usecity(v) { P.auto = true; P.notCity = null; app.useCity(v); },
+  keepcity(v) { P.notCity = v; app.save(); app.close(); },
+  async legal(v) {
+    if (!['privasi', 'ketentuan'].includes(v)) return;
+    const t = await (await fetch(v + '.txt')).text(), title = /<h1>(.*?)<\/h1>/.exec(t)[1];
+    app.sheet(title, `<div class="legal">${t.replace(/<h1>.*?<\/h1>/, '').replace(/<a [^>]*>(.*?)<\/a>/g, '$1')}</div>`);
+  }
+};
+
+/* ---------- life of the app ---------- */
+async function awake() { await allowed(); await collect(); await reschedule(); update(); checkMoved(); if (app.view() === 'atur') app.redraw(); }
+function openPagi() { if (app) app.openPagi(); else pendingOpen = true; }
+const bars = () => quiet(SystemBars.setStyle({ style: document.documentElement.dataset.sky === 'malam' ? 'DARK' : 'LIGHT' }));
+
+quiet(LN.addListener('localNotificationActionPerformed', openPagi));
+quiet(LN.createChannel({ id: CHANNEL, name: 'Pengingat dzikir', description: 'Pengingat dzikir pagi', importance: 3, visibility: 1 }));
+quiet(App.addListener('backButton', () => { if (!app || !app.back()) quiet(App.minimizeApp()); }));
+quiet(App.addListener('resume', () => { if (app) awake(); }));
+new MutationObserver(bars).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sky'] });
+
+window.Native = {
+  content, settings, logText, share, actions,
+  locateButton: '<button class="btn quiet" data-a="locate">Pakai lokasi saya</button><p class="c" style="margin-top:-8px">Hanya lokasi perkiraan, dipakai di ponselmu untuk mencari kota terdekat.</p>',
+  attach(api) { app = api; P = api.prefs(); awake(); if (pendingOpen) { pendingOpen = false; openPagi(); } },
+  changed(prefs) { P = prefs; if (app) { clearTimeout(timer); timer = setTimeout(() => reschedule(), 600); } },
+  wipe(prefs) { P = prefs; try { localStorage.removeItem(LOGKEY); } catch {} quiet(ReminderLog.forget({})); quiet(LN.cancel({ notifications: [{ id: TEST_ID }] })); if (app) reschedule(true); }
+};

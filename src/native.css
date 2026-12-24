@@ -1,0 +1,10 @@
+/* Phone app only: keep clear of the status bar and the gesture bar. */
+:root{--st:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--sb:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))}
+.page{padding-top:calc(18px + var(--st))}
+.page:not(.flow){margin-bottom:var(--sb);min-height:calc(100dvh - var(--sb))}
+.page>.btn[style*=sticky]{bottom:calc(16px + var(--sb))!important}
+nav{bottom:calc(18px + var(--sb))}
+.foot{padding-bottom:calc(16px + var(--sb))}
+.sheet{padding-bottom:calc(24px + var(--sb))}
+.legal{display:flex;flex-direction:column;gap:10px;font-size:15px;color:var(--text-2)}.legal h2{font-size:18px;margin-top:10px;color:var(--text)}.legal ul{list-style:disc;padding-left:20px}.legal li+li{margin-top:6px}.legal b{font-weight:500;color:var(--text)}
+.toast{bottom:calc(92px + var(--sb))}

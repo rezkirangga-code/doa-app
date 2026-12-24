@@ -1,0 +1,66 @@
+// The check every content pack must pass: before it is published, and again on the phone before it is used.
+// If anything is missing, the pack is refused and the app keeps the texts it already has.
+export const FORMAT = 1;
+
+const KINDS = ['read', 'adab', 'hajat', 'closing', 'amalan', 'divider'];
+const PILLS = ['sahih', 'hasan', 'quran', 'ulama'];
+// Flows the app opens by name.
+const FLOWS = ['h04r', 'h04l', 'h04l7', 'dhuha', 'pr', 'pl', 'er', 'el', 'tr', 'tl', 'tg', 'sendiri', 'tidur', 'gelisah', 'takut', 'marah', 'utang', 'rezeki', 'sakit', 'jenguk', 'musibah', 'ortu', 'keluarga', 'nikmat', 'tahajud', 'sahur', 'fajar', 'rawatib', 'jumat', 'iqamah'];
+// Screens quoted on the "Sekarang" card (FLOWINFO in app.js).
+const QUOTED = [['pr', 4], ['er', 0], ['h04r', 2], ['dhuha', 0], ['tidur', 0], ['tahajud', 0], ['sahur', 0], ['fajar', 0], ['jumat', 0]];
+const TIMES = ['malam', 'subuh', 'terbit', 'dhuha', 'dhuhaUtama', 'dhuhaEnd', 'dzuhur', 'ashar', 'maghrib', 'isya', 'tengah', 'sepertiga'];
+
+const filled = v => typeof v === 'string' && v.trim() !== '';
+const obj = v => v && typeof v === 'object' && !Array.isArray(v);
+const arabic = v => filled(v) && /[\u0621-\u064A]/.test(v);
+
+export function checkPack(p) {
+  const bad = [], need = (ok, msg) => { if (!ok) bad.push(msg); };
+  if (!obj(p)) return ['bukan paket isi'];
+  need(/^\d{4}-\d{2}-\d{2}(\.\d+)?$/.test(p.version || ''), 'version: bentuknya harus seperti 2026-12-24.2');
+  need((p.format ?? 1) <= FORMAT, `format ${p.format}: butuh versi aplikasi yang lebih baru`);
+  if (!obj(p.texts) || !obj(p.flows)) return [...bad, 'texts atau flows tidak ada'];
+
+  for (const [k, t] of Object.entries(p.texts)) {
+    need(arabic(t?.ar), `texts.${k}: teks Arab kosong`);
+    need(filled(t?.tr), `texts.${k}: Latin kosong`);
+    need(filled(t?.arti), `texts.${k}: arti kosong`);
+    if (t?.arD) need(filled(t.ar2), `texts.${k}: ar2 kosong`);
+    if (t?.trD) need(filled(t.tr2), `texts.${k}: tr2 kosong`);
+  }
+  const pill = (v, at) => {
+    if (!obj(v) || !PILLS.includes(v.type)) return bad.push(`${at}: derajat tidak dikenal`);
+    need(filled(v.ref), `${at}: rujukan kosong`);
+    if (v.type !== 'ulama') need(filled(v.grade), `${at}: derajat kosong`);
+  };
+  for (const k of FLOWS) need(Array.isArray(p.flows[k]?.screens) && p.flows[k].screens.length > 0, `flows.${k}: tidak ada`);
+  for (const [k, f] of Object.entries(p.flows)) {
+    need(filled(f?.name), `flows.${k}: nama kosong`);
+    if (!Array.isArray(f?.screens)) { bad.push(`flows.${k}: screens tidak ada`); continue; }
+    if (f.repeatFrom != null) need(!!f.screens[f.repeatFrom], `flows.${k}: repeatFrom salah`);
+    f.screens.forEach((s, i) => {
+      const at = `flows.${k}[${i}]`;
+      need(KINDS.includes(s?.kind), `${at}: jenis layar tidak dikenal`);
+      need(filled(s?.title), `${at}: judul kosong`);
+      need(s?.stepNo >= 1 && s.stepNo <= s.stepTotal, `${at}: nomor langkah salah`);
+      if (s?.kind === 'read') {
+        need(!!p.texts[s.text], `${at}: bacaan "${s.text}" tidak ada`);
+        pill(s.pill, `${at}.pill`);
+      }
+      if (s?.pill) need(filled(s.sheet?.text) && filled(s.sheet?.book), `${at}: lembar sumber tidak lengkap`);
+      if (s?.info) {
+        const n = s.info;
+        pill(s.pill, `${at}.pill`);
+        need((n.times || []).every(x => filled(x?.[0]) && TIMES.includes(x[1])), `${at}: waktu tidak dikenal`);
+        need((n.rows || []).every(x => filled(x?.[0]) && filled(x[1])), `${at}: tabel tidak lengkap`);
+        need((n.lines || []).every(filled), `${at}: keterangan kosong`);
+      }
+      if (s?.ilmuPill) pill(s.ilmuPill, `${at}.ilmuPill`);
+      if (s?.target != null) need(Number.isInteger(s.target) && s.target > 0, `${at}: hitungan salah`);
+    });
+  }
+  for (const [k, i] of QUOTED) { const s = p.flows[k]?.screens?.[i]; need(filled(s?.ilmu) && obj(s?.ilmuPill), `flows.${k}[${i}]: kutipan untuk Beranda tidak ada`); }
+  for (const k of ['selesai', 'dekat']) { const a = p.ayat?.[k]; need(arabic(a?.ar) && filled(a?.tr) && filled(a?.arti) && filled(a?.ref), `ayat.${k}: tidak lengkap`); }
+  for (const k of ['guide', 'adab']) need(Array.isArray(p[k]) && p[k].length > 0 && p[k].every(g => filled(g.t) && filled(g.d) && filled(g.ref)), `${k}: tidak lengkap`);
+  return bad;
+}

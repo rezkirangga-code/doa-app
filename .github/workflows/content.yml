@@ -1,0 +1,36 @@
+name: Terbitkan isi doa
+on:
+  push:
+    branches: [main]
+    paths: ['web/content.json', 'legal/**', 'app.config.json']
+  workflow_dispatch:
+    inputs:
+      use:
+        description: 'Kosongkan untuk isi terbaru. Untuk kembali ke versi lama, tulis versinya, misalnya 2026-12-24.2'
+        required: false
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: content
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - name: Periksa dan siapkan
+        env: { USE: '${{ inputs.use }}' }
+        run: if [ -n "$USE" ]; then node scripts/publish-content.mjs --use "$USE"; else node scripts/publish-content.mjs; fi && node scripts/pages.mjs
+      - name: Simpan versi yang terbit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public
+          git diff --cached --quiet || (git commit -m "Terbitkan isi" && git push)
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: public }
+      - uses: actions/deploy-pages@v5

@@ -1,1 +1,32 @@
-# doa-app
+# Miracle (working name), Android test app
+
+The web test app, wrapped for Android with Capacitor 8. Works offline, updates its texts without a new release, and has one dzikir pagi reminder.
+
+- `web/`: exact copy of the web test app's files. Do not edit here except `content.json`; to update, copy the new files over it.
+- `src/`: what the phone app adds. `scripts/build.mjs` joins the two into `www/` and stops if the test app changed at a joining point.
+- `android/`: the Android project. App ID `id.doaharian.uji` is for tests only; choose the real one before Play Store.
+
+## First-time setup on GitHub
+1. Create a **public** repository (free GitHub Pages needs public) and push this folder to branch `main`.
+2. Settings > Pages > Source: **GitHub Actions**.
+3. Actions > "Terbitkan isi doa" > Run workflow (publishes the texts).
+4. Actions > "Aplikasi Android (uji)" > open the finished run > download `doa-uji-…` > unzip > install the APK.
+
+## Correct a text
+Edit `web/content.json`, raise `version`, commit to `main`. It is checked and published by itself; phones pick it up when the app is opened (at most once an hour) or with Pengaturan > Periksa pembaruan isi. Make the same correction in the Sheet and in the web test app.
+Roll back: Actions > "Terbitkan isi doa" > Run workflow > write the older version.
+
+## Location and legal pages
+- "Pakai lokasi saya" asks for approximate location only and picks the nearest city from the list in the phone's own time zone. The three closest are offered, because distance is measured to each capital.
+- `kota/`: all 514 kabupaten/kota and the prayer-time engine tuned to Kemenag (project doc `claude/kota-data.md`). The same data and engine are already inside `web/engine.js`; change both together. `npm test` compares all 514 places with 3,745 official times and fails if any prayer starts early. Ship `LISENSI-wilayah.txt` with the data.
+- `legal/` holds the privacy page and terms. App name, developer and contact email come from `app.config.json`. They are shown inside Pengaturan and published as `privasi.html` and `ketentuan.html` on GitHub Pages; Play Store needs the first address.
+
+## Commands
+`npm ci` · `npm test` · `python3 test/walk.py` (browser walk) · `npm run sync` (build + copy into android/)
+
+## Good to know
+- Reminders use inexact alarms on purpose. They are planned 30 days ahead and renewed each time the app opens.
+- If the phone was off at reminder time, Android may show it shortly after the phone starts.
+- An arrival is recorded only if the reminder is still in the notification shade when the app opens (or is tapped). Swiped away = "tidak tercatat".
+- No signing key is kept here. Each GitHub build gets its own test key, so uninstall the old test app before installing a new build (this clears its data).
+- The checksum protects against damaged downloads, not against someone taking over the GitHub account: turn on two-factor login.
