@@ -1,6 +1,11 @@
 {
- "version": "2026-12-24.4",
+ "version": "2026-12-24.5",
  "sheetRevision": 48,
+ "ramadan": {
+  "awal": "2027-02-08",
+  "akhir": null,
+  "pasti": false
+ },
  "texts": {
   "istighfar": {
    "ar": "أَسْتَغْفِرُ اللَّهَ",
@@ -319,6 +324,26 @@
    "ar": "رَبَّنَآ اِنَّنَآ اٰمَنَّا فَاغْفِرْ لَنَا ذُنُوْبَنَا وَقِنَا عَذَابَ النَّارِ",
    "tr": "Rabbanā innanā āmannā fagfir lanā żunūbanā wa qinā ‘ażāban-nār(i).",
    "arti": "Wahai Tuhan kami, sesungguhnya kami benar-benar telah beriman. Maka, ampunilah dosa-dosa kami dan selamatkanlah kami dari azab neraka."
+  },
+  "aku-sedang-berpuasa": {
+   "ar": "إِنِّي امْرُؤٌ صَائِمٌ",
+   "tr": "Innī imru'un ṣā'im.",
+   "arti": "Sesungguhnya aku sedang berpuasa."
+  },
+  "doa-berbuka": {
+   "ar": "ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الأَجْرُ إِنْ شَاءَ اللَّهُ",
+   "tr": "Żahabaẓ-ẓama'u wabtallatil-‘urūqu wa ṡabatal-ajru in syā'allāh.",
+   "arti": "Telah hilang rasa haus, telah basah urat-urat, dan telah tetap pahalanya, insyaallah."
+  },
+  "doa-untuk-tuan-rumah": {
+   "ar": "أَفْطَرَ عِنْدَكُمُ الصَّائِمُونَ وَأَكَلَ طَعَامَكُمُ الأَبْرَارُ وَصَلَّتْ عَلَيْكُمُ الْمَلاَئِكَةُ",
+   "tr": "Afṭara ‘indakumuṣ-ṣā'imūn, wa akala ṭa‘āmakumul-abrār, wa ṣallat ‘alaikumul-malā'ikah.",
+   "arti": "Semoga orang-orang yang berpuasa berbuka di tempatmu, orang-orang baik menyantap makananmu, dan para malaikat mendoakanmu."
+  },
+  "doa-lailatul-qadar": {
+   "ar": "اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي",
+   "tr": "Allāhumma innaka ‘afuwwun tuḥibbul-‘afwa fa‘fu ‘annī.",
+   "arti": "Ya Allah, Engkau Maha Pemaaf dan mencintai pemaafan, maka maafkanlah aku."
   }
  },
  "flows": {
@@ -5964,6 +5989,535 @@
       "order": "Ada dalil · setelah puji & shalawat",
       "book": ""
      },
+     "first": true
+    }
+   ]
+  },
+  "ramsahur": {
+   "name": "Sahur",
+   "theme": "malam",
+   "desc": "Makan sahur, batas waktunya, dan niat puasa.",
+   "src": "Sahih · HR. Bukhari 1923",
+   "minutes": 2,
+   "screens": [
+    {
+     "kind": "amalan",
+     "title": "Makan sahur",
+     "ilmuKind": "keutamaan",
+     "ilmu": "“Bersahurlah, karena di dalam sahur ada berkah.”",
+     "ilmuPill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": null,
+      "ref": "HR. Bukhari 1923"
+     },
+     "pill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": null,
+      "ref": "HR. Bukhari 1921"
+     },
+     "info": {
+      "times": [
+       [
+        "Imsak",
+        "imsak"
+       ],
+       [
+        "Batas makan",
+        "batasMakan"
+       ]
+      ],
+      "lines": [
+       "Zaid bin Tsabit pernah sahur bersama Nabi ﷺ, lalu beliau berdiri untuk shalat. Jarak antara sahur dan adzan kira-kira selama membaca lima puluh ayat."
+      ],
+      "next": "Lanjut"
+     },
+     "sheet": {
+      "text": "Sahih (Bukhari)",
+      "timing": "Ada dalil · menjelang Subuh (Bukhari 1921)",
+      "virtue": "Ada dalil · berkah (Bukhari 1923)",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": "Shahih al-Bukhari 1923 (Anas) dan 1921 (Zaid bin Tsabit)"
+     },
+     "stepNo": 1,
+     "stepTotal": 3,
+     "stepName": "Makan sahur",
+     "first": true
+    },
+    {
+     "kind": "amalan",
+     "title": "Sampai kapan boleh makan?",
+     "ilmuKind": "dari ayatnya",
+     "ilmu": "“Makan dan minumlah hingga jelas bagimu (perbedaan) antara benang putih dan benang hitam, yaitu fajar. Kemudian, sempurnakanlah puasa sampai (datang) malam.”",
+     "ilmuPill": {
+      "type": "quran",
+      "grade": "Qur'an",
+      "grader": null,
+      "ref": "QS. Al-Baqarah 187"
+     },
+     "pill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": null,
+      "ref": "HR. Bukhari 1918, 1919"
+     },
+     "info": {
+      "times": [
+       [
+        "Imsak",
+        "imsak"
+       ],
+       [
+        "Batas makan",
+        "batasMakan"
+       ]
+      ],
+      "lines": [
+       "Imsak adalah pengingat. Batas makan dan minum adalah masuknya Subuh. Nabi ﷺ bersabda: “Makan dan minumlah sampai Ibnu Ummi Maktum mengumandangkan adzan,” karena ia adzan ketika fajar terbit.",
+       "Batas makan di layar ini sedikit lebih awal dari jadwal Subuh, untuk kehati-hatian."
+      ],
+      "next": "Lanjut"
+     },
+     "sheet": {
+      "text": "Qur'an dan Sahih (Bukhari)",
+      "timing": "Ada dalil · sampai fajar (QS. Al-Baqarah 187)",
+      "virtue": "Tidak diklaim",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": "QS. Al-Baqarah 187 · Qur'an Kemenag; Shahih al-Bukhari 1918, 1919 (Ibnu ‘Umar dan ‘Aisyah)"
+     },
+     "stepNo": 2,
+     "stepTotal": 3,
+     "stepName": "Sampai kapan boleh makan?",
+     "first": true
+    },
+    {
+     "kind": "amalan",
+     "title": "Niat puasa",
+     "ilmuKind": "ajaran Nabi ﷺ",
+     "ilmu": "“Siapa yang tidak berniat puasa sebelum fajar, tidak ada puasa baginya.”",
+     "ilmuPill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": "al-Albani",
+      "ref": "HR. Abu Dawud 2454"
+     },
+     "pill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": "al-Albani",
+      "ref": "HR. Abu Dawud 2454"
+     },
+     "info": {
+      "lines": [
+       "Niat cukup di dalam hati, sebelum Subuh."
+      ]
+     },
+     "sheet": {
+      "text": "Sahih (al-Albani)",
+      "timing": "Ada dalil · sebelum fajar (Abu Dawud 2454)",
+      "virtue": "Tidak diklaim",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": "Sunan Abu Dawud 2454 (Hafshah)"
+     },
+     "stepNo": 3,
+     "stepTotal": 3,
+     "stepName": "Niat puasa",
+     "first": true
+    }
+   ]
+  },
+  "puasa": {
+   "name": "Saat berpuasa",
+   "theme": "dhuha",
+   "desc": "Menjaga lisan, kalau lupa makan, dan doamu di siang hari.",
+   "src": "Sahih · HR. Bukhari 1904",
+   "minutes": 3,
+   "screens": [
+    {
+     "kind": "read",
+     "title": "Aku sedang berpuasa",
+     "sub": "Diucapkan ketika ada yang mencaci atau mengajak bertengkar.",
+     "text": "aku-sedang-berpuasa",
+     "ilmuKind": "ajaran Nabi ﷺ",
+     "ilmu": "Puasa adalah perisai. Saat berpuasa, jangan berkata kotor dan jangan berteriak. Jika ada yang mencaci atau mengajak bertengkar, katakan: “Sesungguhnya aku sedang berpuasa.” Orang yang berpuasa punya dua kebahagiaan: ketika berbuka dan ketika bertemu Tuhannya.",
+     "ilmuPill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": null,
+      "ref": "HR. Bukhari 1904"
+     },
+     "pill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": null,
+      "ref": "HR. Bukhari 1904"
+     },
+     "note": "Siapa yang tidak meninggalkan perkataan dusta dan perbuatan dusta, Allah tidak butuh ia meninggalkan makan dan minumnya. (HR. Bukhari 1903)",
+     "sheet": {
+      "text": "Sahih (Bukhari)",
+      "timing": "Ada dalil · saat berpuasa (Bukhari 1904)",
+      "virtue": "Ada dalil · dua kebahagiaan (Bukhari 1904)",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": "Shahih al-Bukhari 1904 dan 1903 (Abu Hurairah)"
+     },
+     "stepNo": 1,
+     "stepTotal": 4,
+     "stepName": "Aku sedang berpuasa",
+     "first": true
+    },
+    {
+     "kind": "amalan",
+     "title": "Kalau lupa makan atau minum",
+     "pill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": null,
+      "ref": "HR. Bukhari 1933"
+     },
+     "info": {
+      "lines": [
+       "Jika lupa lalu makan dan minum, sempurnakan puasanya. Allah-lah yang memberinya makan dan minum."
+      ],
+      "next": "Lanjut"
+     },
+     "sheet": {
+      "text": "Sahih (Bukhari)",
+      "timing": "Ada dalil · saat berpuasa",
+      "virtue": "Tidak diklaim",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": "Shahih al-Bukhari 1933 (Abu Hurairah)"
+     },
+     "stepNo": 2,
+     "stepTotal": 4,
+     "stepName": "Kalau lupa makan atau minum",
+     "first": true
+    },
+    {
+     "kind": "amalan",
+     "title": "Memberi makan orang berbuka",
+     "pill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": "al-Albani",
+      "ref": "HR. Tirmidzi 807"
+     },
+     "info": {
+      "lines": [
+       "Siapa memberi makan orang yang berpuasa untuk berbuka, ia mendapat pahala seperti pahala orang itu, tanpa mengurangi pahalanya sedikit pun."
+      ],
+      "next": "Lanjut"
+     },
+     "sheet": {
+      "text": "Sahih (al-Albani) · hasan sahih (at-Tirmidzi)",
+      "timing": "Ada dalil · saat berbuka",
+      "virtue": "Ada dalil · pahala yang sama (Tirmidzi 807)",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": "Sunan at-Tirmidzi 807 (Zaid bin Khalid)"
+     },
+     "stepNo": 3,
+     "stepTotal": 4,
+     "stepName": "Memberi makan orang berbuka",
+     "first": true
+    },
+    {
+     "kind": "hajat",
+     "title": "Doamu sendiri",
+     "sub": "Sampaikan apa yang kamu inginkan kepada Allah, dengan bahasamu sendiri.",
+     "sheet": {
+      "text": "Doa dengan bahasamu sendiri",
+      "timing": "Tidak diklaim",
+      "virtue": "Tidak diklaim",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": ""
+     },
+     "stepNo": 4,
+     "stepTotal": 4,
+     "stepName": "Doamu sendiri",
+     "first": true
+    }
+   ]
+  },
+  "berbuka": {
+   "name": "Berbuka",
+   "theme": "ashar",
+   "desc": "Segera berbuka, doa berbuka, lalu doamu sendiri.",
+   "src": "Hasan (al-Albani) · HR. Abu Dawud 2357",
+   "minutes": 3,
+   "screens": [
+    {
+     "kind": "amalan",
+     "title": "Segera berbuka saat Maghrib",
+     "tunggu": "maghrib",
+     "ilmuKind": "keutamaan",
+     "ilmu": "“Manusia senantiasa dalam kebaikan selama mereka menyegerakan berbuka.”",
+     "ilmuPill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": null,
+      "ref": "HR. Bukhari 1957"
+     },
+     "pill": {
+      "type": "hasan",
+      "grade": "Hasan Sahih",
+      "grader": "al-Albani",
+      "ref": "HR. Abu Dawud 2356"
+     },
+     "info": {
+      "times": [
+       [
+        "Maghrib",
+        "maghrib"
+       ]
+      ],
+      "lines": [
+       "Rasulullah ﷺ berbuka dengan beberapa kurma basah sebelum shalat. Jika tidak ada, dengan kurma kering. Jika tidak ada juga, dengan beberapa teguk air."
+      ],
+      "next": "Sudah berbuka, lanjut"
+     },
+     "sheet": {
+      "text": "Hasan Sahih (al-Albani)",
+      "timing": "Ada dalil · sebelum shalat Maghrib (Abu Dawud 2356)",
+      "virtue": "Ada dalil · tetap dalam kebaikan (Bukhari 1957)",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": "Shahih al-Bukhari 1957 (Sahl bin Sa'd); Sunan Abu Dawud 2356 (Anas)"
+     },
+     "stepNo": 1,
+     "stepTotal": 3,
+     "stepName": "Segera berbuka saat Maghrib",
+     "first": true
+    },
+    {
+     "kind": "read",
+     "title": "Doa berbuka",
+     "sub": "Dibaca setelah tegukan atau suapan pertama.",
+     "text": "doa-berbuka",
+     "ilmuKind": "amalan Nabi ﷺ",
+     "ilmu": "Ketika berbuka, Rasulullah ﷺ membaca doa ini.",
+     "ilmuPill": {
+      "type": "hasan",
+      "grade": "Hasan",
+      "grader": "al-Albani",
+      "ref": "HR. Abu Dawud 2357"
+     },
+     "pill": {
+      "type": "hasan",
+      "grade": "Hasan",
+      "grader": "al-Albani",
+      "ref": "HR. Abu Dawud 2357"
+     },
+     "lebih": {
+      "judul": "Mencari «Allāhumma laka ṣumtu»?",
+      "ringkas": "Doa «Allāhumma laka ṣumtu…» banyak dibaca di Indonesia. Riwayatnya (HR. Abu Dawud 2358) dinilai lemah oleh al-Albani, jadi di sini kami menampilkan doa yang riwayatnya hasan.",
+      "isi": [
+       {
+        "t": "Kenapa doa ini tidak ditampilkan?",
+        "d": "Doa ini diriwayatkan oleh Mu'adz bin Zuhrah, seorang tabi'in, yaitu generasi setelah sahabat. Ia hanya berkata bahwa kabar ini “sampai kepadanya”, tanpa menyebut dari siapa. Jadi ada mata rantai yang terputus antara dia dan Rasulullah ﷺ. Riwayat seperti ini disebut mursal."
+       },
+       {
+        "t": "Apakah salah membacanya?",
+        "d": "Artinya baik: “Ya Allah, untuk-Mu aku berpuasa dan dengan rezeki-Mu aku berbuka.” Sebagian ulama mazhab Syafi'i menganjurkannya dalam kitab mereka. Kami tidak menampilkannya karena aplikasi ini hanya memuat hadits yang dinilai sahih atau hasan."
+       },
+       {
+        "t": "Yang kami tampilkan",
+        "d": "«Żahabaẓ-ẓama'u…», HR. Abu Dawud 2357, Hasan (al-Albani)."
+       }
+      ]
+     },
+     "sheet": {
+      "text": "Hasan (al-Albani)",
+      "timing": "Ada dalil · ketika berbuka (Abu Dawud 2357); setelah tegukan pertama: susunan aplikasi",
+      "virtue": "Tidak diklaim",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": "Sunan Abu Dawud 2357 (Ibnu ‘Umar)"
+     },
+     "stepNo": 2,
+     "stepTotal": 3,
+     "stepName": "Doa berbuka",
+     "first": true
+    },
+    {
+     "kind": "hajat",
+     "title": "Doamu sendiri",
+     "sub": "Sampaikan apa yang kamu inginkan kepada Allah, dengan bahasamu sendiri.",
+     "sheet": {
+      "text": "Doa dengan bahasamu sendiri",
+      "timing": "Tidak diklaim",
+      "virtue": "Tidak diklaim",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": ""
+     },
+     "stepNo": 3,
+     "stepTotal": 3,
+     "stepName": "Doamu sendiri",
+     "first": true
+    }
+   ]
+  },
+  "tuanrumah": {
+   "name": "Doa untuk tuan rumah",
+   "theme": "ashar",
+   "desc": "Dibaca setelah makan di rumah orang lain.",
+   "src": "Sahih (al-Albani) · HR. Abu Dawud 3854",
+   "minutes": 1,
+   "screens": [
+    {
+     "kind": "read",
+     "title": "Doa untuk tuan rumah",
+     "text": "doa-untuk-tuan-rumah",
+     "ilmuKind": "amalan Nabi ﷺ",
+     "ilmu": "Setelah makan roti dan minyak di rumah Sa'd bin 'Ubadah, Nabi ﷺ mendoakannya dengan doa ini.",
+     "ilmuPill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": "al-Albani",
+      "ref": "HR. Abu Dawud 3854"
+     },
+     "pill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": "al-Albani",
+      "ref": "HR. Abu Dawud 3854"
+     },
+     "sheet": {
+      "text": "Sahih (al-Albani)",
+      "timing": "Ada dalil · setelah makan di rumah orang lain",
+      "virtue": "Tidak diklaim",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": "Sunan Abu Dawud 3854 (Anas)"
+     },
+     "stepNo": 1,
+     "stepTotal": 1,
+     "stepName": "Doa untuk tuan rumah",
+     "first": true
+    }
+   ]
+  },
+  "qadar": {
+   "name": "Mencari Lailatul Qadar",
+   "theme": "malam",
+   "desc": "Di sepuluh malam terakhir: shalat malam semampumu, lalu doa yang diajarkan Nabi ﷺ.",
+   "src": "Sahih · HR. Bukhari 2017",
+   "minutes": 10,
+   "screens": [
+    {
+     "kind": "amalan",
+     "title": "Menghidupkan malam",
+     "ilmuKind": "dari ayatnya",
+     "ilmu": "“Lailatulqadar itu lebih baik daripada seribu bulan.”",
+     "ilmuPill": {
+      "type": "quran",
+      "grade": "Qur'an",
+      "grader": null,
+      "ref": "QS. Al-Qadr 3"
+     },
+     "pill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": null,
+      "ref": "HR. Bukhari 2017"
+     },
+     "info": {
+      "lines": [
+       "“Carilah Lailatul Qadar pada malam ganjil dari sepuluh malam terakhir bulan Ramadan.”",
+       "Ketika masuk sepuluh malam terakhir, Nabi ﷺ lebih bersungguh-sungguh, menghidupkan malamnya, dan membangunkan keluarganya. (HR. Bukhari 2024)"
+      ],
+      "next": "Lanjut"
+     },
+     "sheet": {
+      "text": "Qur'an dan Sahih (Bukhari)",
+      "timing": "Ada dalil · malam ganjil, sepuluh malam terakhir (Bukhari 2017)",
+      "virtue": "Ada dalil · dari ayat (QS. Al-Qadr 3)",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": "QS. Al-Qadr 3 · Qur'an Kemenag; Shahih al-Bukhari 2017 dan 2024 (‘Aisyah)"
+     },
+     "stepNo": 1,
+     "stepTotal": 4,
+     "stepName": "Menghidupkan malam",
+     "first": true
+    },
+    {
+     "kind": "amalan",
+     "title": "Shalat malam semampumu",
+     "ilmuKind": "keutamaan",
+     "ilmu": "Siapa berpuasa Ramadan karena iman dan mengharap pahala, diampuni dosanya yang telah lalu. Begitu pula siapa yang shalat malam pada Lailatul Qadar karena iman dan mengharap pahala.",
+     "ilmuPill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": null,
+      "ref": "HR. Bukhari 1901"
+     },
+     "pill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": null,
+      "ref": "HR. Bukhari 990"
+     },
+     "info": {
+      "lines": [
+       "Kerjakan dua rakaat, salam, lalu dua rakaat lagi. Mulai dari dua rakaat saja sudah baik.",
+       "Belum bisa shalat? Lanjut saja ke doanya."
+      ],
+      "next": "Lanjut"
+     },
+     "sheet": {
+      "text": "Sahih (Bukhari)",
+      "timing": "Ada dalil · Lailatul Qadar (Bukhari 1901)",
+      "virtue": "Ada dalil · ampunan, karena iman dan mengharap pahala (Bukhari 1901)",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": "Shahih al-Bukhari 1901 (Abu Hurairah); cara dua rakaat-dua rakaat: Shahih al-Bukhari 990 (Ibnu ‘Umar)"
+     },
+     "stepNo": 2,
+     "stepTotal": 4,
+     "stepName": "Shalat malam semampumu",
+     "first": true
+    },
+    {
+     "kind": "read",
+     "title": "Doa Lailatul Qadar",
+     "sub": "Ulangi semampumu, tanpa target hitungan.",
+     "text": "doa-lailatul-qadar",
+     "ilmuKind": "ajaran Nabi ﷺ",
+     "ilmu": "Aisyah bertanya, “Wahai Rasulullah, jika aku mendapati Lailatul Qadar, apa yang kubaca dalam doaku?” Beliau mengajarkan doa ini.",
+     "ilmuPill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": "al-Albani",
+      "ref": "HR. Ibnu Majah 3850"
+     },
+     "pill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": "al-Albani",
+      "ref": "HR. Ibnu Majah 3850"
+     },
+     "note": "Sebagian orang membacanya dengan tambahan «karīm». Kata itu tidak ada di cetakan Sunan Ibnu Majah dan Sunan at-Tirmidzi yang kami rujuk.",
+     "sheet": {
+      "text": "Sahih (al-Albani)",
+      "timing": "Ada dalil · Lailatul Qadar (Ibnu Majah 3850)",
+      "virtue": "Tidak diklaim",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": "Sunan Ibnu Majah 3850 (‘Aisyah); Sunan at-Tirmidzi 3513"
+     },
+     "stepNo": 3,
+     "stepTotal": 4,
+     "stepName": "Doa Lailatul Qadar",
+     "first": true
+    },
+    {
+     "kind": "hajat",
+     "title": "Doamu sendiri",
+     "sub": "Sampaikan apa yang kamu inginkan kepada Allah, dengan bahasamu sendiri.",
+     "sheet": {
+      "text": "Doa dengan bahasamu sendiri",
+      "timing": "Tidak diklaim",
+      "virtue": "Tidak diklaim",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": ""
+     },
+     "stepNo": 4,
+     "stepTotal": 4,
+     "stepName": "Doamu sendiri",
      "first": true
     }
    ]
