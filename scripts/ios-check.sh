@@ -21,15 +21,16 @@ calm() { # Waits until the Mac is at least half idle three times in a row, at mo
 xcrun simctl install "$SIM" "$APP" && xcrun simctl launch "$SIM" $ID > /dev/null; sleep 20; xcrun simctl terminate "$SIM" $ID
 calm 600
 
-# GitHub loses the Mac when it is unreachable for long, so only the connection GitHub steers it with stays open
-# (and name lookup). Everything else is blocked, first of all the address the app gets its texts from.
+# GitHub loses the Mac when it is unreachable for long, so only the connections GitHub steers it with stay open
+# (the job's own, those of the machine's caretaker, and name lookup). Everything else is blocked, first of all the address the app gets its texts from.
 steering() {
-  { sudo lsof -nP -a -c Runner -iTCP -sTCP:ESTABLISHED,SYN_SENT 2>/dev/null | sed -nE 's/.*->\[?([0-9a-fA-F.:]+)\]?:[0-9]+ .*/\1/p'
+  { sudo lsof -nP -a -c '/^(runner|hosted|provision)/i' -iTCP -sTCP:ESTABLISHED,SYN_SENT 2>/dev/null | sed -nE 's/.*->\[?([0-9a-fA-F.:]+)\]?:[0-9]+ .*/\1/p'
     for h in broker pipelines run results-receiver pipelinesghubeus1 pipelinesghubeus2; do dig +short +time=2 +tries=1 "$h.actions.githubusercontent.com" | grep -E '^[0-9.]+$'; done
   } | grep -vE '^(127\.|::1|185\.199\.)' | sort -u
 }
 reachable() { curl -s -m 8 -o /dev/null https://www.apple.com || curl -s -m 8 -o /dev/null "https://$(jq -r .contentBase ios/App/App/public/config.json | cut -d/ -f3)/"; }
 offline() { # The internet returns by itself after 12 minutes; online() then fails the test, but its results are not lost.
+  echo "programs with a connection: $(sudo lsof -nP -iTCP -sTCP:ESTABLISHED 2>/dev/null | awk 'NR>1{print $1}' | sort | uniq -c | xargs)"
   steering > /tmp/steering; echo "kept open for GitHub: $(wc -l < /tmp/steering | tr -d ' ') addresses"
   printf 'table <steering> persist file "/tmp/steering"\nset skip on lo0\nblock drop quick proto { tcp udp } from any to 185.199.108.0/22\npass quick proto { tcp udp } from any to any port 53\npass quick proto tcp from any to <steering> flags any\nblock drop quick proto { tcp udp } from any to any\n' > /tmp/pf.offline
   sudo pfctl -q -e -f /tmp/pf.offline 2>/dev/null; sudo pfctl -q -F states 2>/dev/null
@@ -73,6 +74,10 @@ for T in "$@"; do
     # What iOS itself has waiting, read from the simulator's disk.
     PENDING=$(find "$HOME/Library/Developer/CoreSimulator/Devices/$SIM/data/Library/UserNotifications" -name 'PendingNotifications.plist' -exec plutil -convert xml1 -o - {} \; 2>/dev/null | grep -oE '<string>1[0-9]{5}</string>' | sort -u | wc -l | tr -d ' ')
     echo "waiting in iOS: $PENDING morning reminders"
+    if [ $CODE != 0 ]; then # What iOS did with the reminder and the app, to find the cause.
+      ls -t "$HOME/Library/Logs/DiagnosticReports" 2>/dev/null | grep -i '^App' | head -5 | sed 's/^/crash report: /'
+      xcrun simctl spawn "$SIM" log show --last 6m --style compact --predicate '(process == "SpringBoard" AND eventMessage CONTAINS "'$ID'") OR (process == "App" AND (subsystem BEGINSWITH "com.apple.UIKit" OR subsystem == "com.apple.UserNotifications" OR messageType == fault))' 2>/dev/null | cut -c1-300 | grep -iE 'notif|banner|launch|respon|tap|exit|terminat|crash|foreground|fault| F ' | tail -80 | sed 's/^/ios log: /'
+    fi
     [ "$PENDING" -ge 28 ] && [ "$PENDING" -le 63 ] || { echo "FAIL number of waiting reminders"; FAIL=1; }
   fi
   mkdir -p "$OUT/$T"; xcrun xcresulttool export attachments --path "$OUT/$T.xcresult" --output-path "$OUT/$T" > /dev/null 2>&1

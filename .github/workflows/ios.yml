@@ -19,7 +19,8 @@ jobs:
       matrix:
         include:
           - { name: fungsi, model: iPhone 17 Pro, top: 59, bottom: 34, tests: testPhoneSettings testReminder testLocation testShare testContentUpdate }
-          - { name: layar, model: iPhone 17 Pro, top: 59, bottom: 34, tests: testFirstUse testScreens testDzikir testNight }
+          - { name: layar-1, model: iPhone 17 Pro, top: 59, bottom: 34, tests: testFirstUse testScreens }
+          - { name: layar-2, model: iPhone 17 Pro, top: 59, bottom: 34, tests: testDzikir testNight }
           - { name: layar-kecil-1, model: iPhone SE (3rd generation), top: 20, bottom: 0, tests: testFirstUse testScreens }
           - { name: layar-kecil-2, model: iPhone SE (3rd generation), top: 20, bottom: 0, tests: testDzikir testNight }
     steps:
