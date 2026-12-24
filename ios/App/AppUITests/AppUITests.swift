@@ -17,6 +17,11 @@ final class AppUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
+    override func tearDown() {
+        if (testRun?.totalFailureCount ?? 0) > 0 { shot("gagal-\(name.filter { $0.isLetter })") }
+        XCUIDevice.shared.orientation = .portrait
+    }
+
     // MARK: small helpers
 
     func shot(_ name: String) {
@@ -52,27 +57,39 @@ final class AppUITests: XCTestCase {
                 withVelocity: 900, thenHoldForDuration: 0.15)
     }
 
-    /// Scrolls until the control can be touched, then taps it.
-    func tap(_ label: String, exact: Bool = false, contains: Bool = false, line: UInt = #line) {
-        let c = control(label, exact: exact, contains: contains)
-        XCTAssertTrue(c.waitForExistence(timeout: 10), "no button: \(label)", line: line)
-        for _ in 0..<25 {
-            let f = c.frame
-            if f.minY >= safeTop && f.maxY <= size.height - 100 || c.isHittable && f.minY >= safeTop { break }
-            f.midY < size.height / 2 ? drag(0.35, 0.7) : drag(0.7, 0.35)
-        }
-        XCTAssertTrue(c.isHittable, "cannot be touched: \(label) \(c.frame)", line: line)
-        c.tap()
+    /// Where free space ends: above the home bar, or above the keyboard and its small toolbar.
+    var bottom: CGFloat {
+        let k = app.keyboards.firstMatch
+        return k.exists ? min(k.frame.minY - 50, size.height - safeBottom) : size.height - safeBottom
     }
 
-    /// The button is there, can be touched, and is not under the clock, the camera or the home bar.
+    func isClear(_ c: XCUIElement) -> Bool {
+        c.isHittable && c.frame.minY >= safeTop && c.frame.maxY <= bottom
+    }
+
+    /// Scrolls until the control can be touched and is not under the clock, the camera or the home bar.
+    @discardableResult
+    func reach(_ label: String, exact: Bool = false, contains: Bool = false, line: UInt = #line) -> XCUIElement {
+        let c = control(label, exact: exact, contains: contains)
+        XCTAssertTrue(c.waitForExistence(timeout: 10), "no button: \(label)", line: line)
+        for _ in 0..<25 where !isClear(c) {
+            let typing = app.keyboards.firstMatch.exists
+            c.frame.midY < bottom / 2 ? drag(0.25, typing ? 0.4 : 0.6) : drag(typing ? 0.45 : 0.7, typing ? 0.25 : 0.35)
+        }
+        XCTAssertTrue(isClear(c), "cannot be touched, or outside the safe area: \(label) \(c.frame) of \(size)", line: line)
+        return c
+    }
+
+    func tap(_ label: String, exact: Bool = false, contains: Bool = false, line: UInt = #line) {
+        reach(label, exact: exact, contains: contains, line: line).tap()
+    }
+
+    /// The same without scrolling: for the way back and the main menu, which must be there at once.
     func clear(_ label: String, exact: Bool = false, line: UInt = #line) {
         let c = control(label, exact: exact)
         XCTAssertTrue(c.waitForExistence(timeout: 10), "no button: \(label)", line: line)
-        let f = c.frame
-        XCTAssertTrue(c.isHittable, "cannot be touched: \(label) \(f)", line: line)
-        XCTAssertGreaterThanOrEqual(f.minY, safeTop, "\(label) is under the status bar \(f)", line: line)
-        XCTAssertLessThanOrEqual(f.maxY, size.height - safeBottom, "\(label) is under the home bar \(f)", line: line)
+        Thread.sleep(forTimeInterval: 0.3)
+        XCTAssertTrue(isClear(c), "not visible at once, or outside the safe area: \(label) \(c.frame) of \(size)", line: line)
     }
 
     func swipeBack() {
@@ -114,8 +131,9 @@ final class AppUITests: XCTestCase {
         shot("01-mulai")
         tap("Mulai", exact: true)
         see("Cara kamu membaca")
-        clear("Kembali"); clear("Lanjut", exact: true)
+        clear("Kembali")
         shot("02-bacaan")
+        reach("Lanjut", exact: true)
         tap("Kembali"); see("Doa yang tepat")
         tap("Mulai", exact: true); see("Cara kamu membaca")
         swipeBack(); see("Doa yang tepat")
@@ -131,8 +149,9 @@ final class AppUITests: XCTestCase {
         shot("04-kota-cari")
         tap("Kota Bandung")
         see("Apa yang sedang kamu doakan?")
-        clear("Kembali"); clear("Selesai", exact: true)
+        clear("Kembali")
         shot("05-topik")
+        reach("Selesai", exact: true)
         swipeBack(); see("Waktu shalat untuk tempatmu")
         web.searchFields.firstMatch.tap(); web.searchFields.firstMatch.typeText("Bandung")
         tap("Kota Bandung"); tap("Selesai", exact: true)
@@ -169,7 +188,7 @@ final class AppUITests: XCTestCase {
         tap("Harian", exact: true); see("Sunnah harian")
         tap("Setelah shalat fardhu"); see("Yang akan kamu lalui"); clear("Kembali"); clear("Mulai", exact: true)
         shot("13-pilih")
-        tap("Tampilan bacaan"); see("Ukuran tulisan Arab"); clear("Tutup"); clear("Selesai", exact: true); tap("Tutup")
+        tap("Tampilan bacaan"); see("Ukuran tulisan Arab"); clear("Tutup"); reach("Selesai", exact: true); tap("Tutup")
         tap("Kembali"); see("Sunnah harian")
         tap("Setelah shalat fardhu"); tap("Ringkas", exact: true); tap("Mulai", exact: true)
         see("Langkah 1 dari"); clear("Berhenti"); clear("Sebelumnya"); clear("Lanjut")
@@ -190,7 +209,7 @@ final class AppUITests: XCTestCase {
             (next.exists ? next : end).tap()
             Thread.sleep(forTimeInterval: 0.3)
         }
-        see("Kembali ke Beranda"); clear("Kembali ke Beranda")
+        see("Kembali ke Beranda"); reach("Kembali ke Beranda")
         shot("17-selesai")
         tap("Kenapa doa terasa belum dijawab?"); see("Bukan untuk menyalahkan diri"); clear("Kembali", exact: true)
         shot("18-panduan")

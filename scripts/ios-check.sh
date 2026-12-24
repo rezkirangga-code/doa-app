@@ -35,6 +35,7 @@ for T in "$@"; do
   if [ "$T" = testScreens ]; then online; fi
   cp "$OUT/release.json" "$APP/public/release.json"
   grep -E "error:|ARRIVAL|Fatal" "$OUT/$T.log" | sort -u | head -20
+  [ $CODE = 0 ] || { xcrun xcresulttool get test-results summary --path "$OUT/$T.xcresult" 2>/dev/null | jq -r '.testFailures[]?|"error: " + .failureText'; tail -5 "$OUT/$T.log"; }
   [ $CODE = 0 ] && echo "PASS $T" || { echo "FAIL $T"; FAIL=1; }
   if [ "$T" = testReminder ]; then
     # What iOS itself has waiting, read from the simulator's disk.
