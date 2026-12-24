@@ -224,7 +224,10 @@ final class AppUITests: XCTestCase {
         swipeBack(); see("Berhenti di sini?")
         shot("16-berhenti")
         tap("Lanjutkan", exact: true); gone("Berhenti di sini?")
-        tap("Lanjut"); see("Langkah 2 dari"); tap("Sebelumnya"); see("Langkah 1 dari")
+        see("bagian 1 dari 2")
+        for n in 1...3 { tap("Ketuk untuk menghitung"); see("\(n) dari 3") }
+        see("Sudah cukup")
+        tap("Lanjut"); see("bagian 2 dari 2"); tap("Sebelumnya"); see("bagian 1 dari 2")
         var steps = 0
         while !text("Alhamdulillah").exists || control("Sebelumnya").exists {
             steps += 1
@@ -234,6 +237,7 @@ final class AppUITests: XCTestCase {
             (next.exists ? next : end).tap()
             Thread.sleep(forTimeInterval: 0.3)
         }
+        XCTAssertGreaterThanOrEqual(steps, 9, "the dzikir skipped screens")
         see("Kembali ke Beranda"); reach("Kembali ke Beranda")
         shot("17-selesai")
         tap("Kenapa doa terasa belum dijawab?"); see("Bukan untuk menyalahkan diri"); clear("Kembali", exact: true)
