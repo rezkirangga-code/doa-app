@@ -1,9 +1,10 @@
-# Miracle (working name), Android test app
+# Miracle (working name), Android and iPhone test app
 
-The web test app, wrapped for Android with Capacitor 8. Works offline, updates its texts without a new release, and has one dzikir pagi reminder.
+The web test app, wrapped for Android and iPhone with Capacitor 8. Works offline, updates its texts without a new release, and has one dzikir pagi reminder.
 
 - `web/`: exact copy of the web test app's files. Do not edit here except `content.json`; to update, copy the new files over it.
 - `src/`: what the phone app adds. `scripts/build.mjs` joins the two into `www/` and stops if the test app changed at a joining point.
+- `ios/`: the iPhone project (Swift Package Manager, iOS 16.4 or later, iPhone only). It runs only in the simulator for now: a real iPhone needs signing with an Apple account.
 - `android/`: the Android project. App ID `id.doaharian.uji` is for tests only; choose the real one before Play Store.
 
 ## First-time setup on GitHub
@@ -22,7 +23,13 @@ Roll back: Actions > "Terbitkan isi doa" > Run workflow > write the older versio
 - `legal/` holds the privacy page and terms. App name, developer and contact email come from `app.config.json`. They are shown inside Pengaturan and published as `privasi.html` and `ketentuan.html` on GitHub Pages; Play Store needs the first address.
 
 ## Commands
-`npm ci` · `npm test` · `python3 test/walk.py` (browser walk) · `npm run sync` (build + copy into android/)
+`npm ci` · `npm test` · `python3 test/walk.py` (browser walk) · `npm run sync` (build + copy into android/) · `npm run sync:ios` (the same for ios/)
+
+## iPhone
+- Actions > "Aplikasi iPhone (simulator)" builds without signing and uses the app like a person would, in three parts at the same time. Download `iphone-…` from the finished run for the pictures. The tests are in `ios/App/AppUITests/`, started by `scripts/ios-check.sh`.
+- On a Mac: `npm ci && npm run sync:ios`, then open `ios/App/App.xcodeproj`.
+- `ios/App/App/ReminderLog.swift` is the twin of the Android reminder log. iOS allows 64 waiting notifications; the app plans 30 plus one trial.
+- A swipe from the left edge does what Android's back button does.
 
 ## Good to know
 - Reminders use inexact alarms on purpose. They are planned 30 days ahead and renewed each time the app opens.
