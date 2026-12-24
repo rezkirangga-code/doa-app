@@ -1,0 +1,51 @@
+name: Aplikasi iPhone (simulator)
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['ios/**', 'src/**', 'web/**', 'legal/**', 'scripts/**', 'package*.json', 'capacitor.config.json', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: 'ios-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  # Each part runs on its own Mac at the same time. No signing: this app runs only in the simulator.
+  uji:
+    name: '${{ matrix.name }}'
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: layar, model: iPhone 17 Pro, top: 59, bottom: 34, tests: testScreens }
+          - { name: layar-kecil, model: iPhone SE (3rd generation), top: 20, bottom: 0, tests: testScreens }
+          - { name: fungsi, model: iPhone 17 Pro, top: 59, bottom: 34, tests: testReminder testLocation testShare testContentUpdate }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+      - name: Susun aplikasi
+        run: |
+          export CONTENT_BASE="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/content/"
+          npm run sync:ios
+      - name: Buat aplikasi iPhone
+        run: |
+          xcodebuild -version | tee /dev/stderr | awk '/^Xcode/{ exit ($2+0 < 26) }'
+          xcodebuild build-for-testing -quiet -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build-ios \
+            CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=${{ github.run_number }}
+      - name: Pakai aplikasinya di simulator
+        run: |
+          sudo systemsetup -settimezone Asia/Jakarta > /dev/null 2>&1; date
+          scripts/ios-check.sh "${{ matrix.model }}" ${{ matrix.top }} ${{ matrix.bottom }} ${{ matrix.tests }}
+      # Small copies in the log, so the pictures can also be read there.
+      - name: Gambar
+        if: always()
+        run: |
+          cd hasil-ios/gambar 2>/dev/null || exit 0
+          for f in *; do sips -Z 1100 -s format jpeg -s formatOptions 55 "$f" --out "/tmp/${f%.*}.jpg" > /dev/null && echo "IMG ${f%.*} $(base64 -i "/tmp/${f%.*}.jpg" | tr -d '\n')"; done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: 'iphone-${{ matrix.name }}-${{ github.run_number }}', path: hasil-ios/gambar }

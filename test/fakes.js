@@ -1,6 +1,7 @@
 // Stand-ins for the phone, used only by the browser test (build --fake).
 const T = window.__phone ||= { scheduled: [], calls: [], listeners: {}, granted: 'granted', arrivals: [], min: 0 };
 const on = async (n, f) => { T.listeners[n] = f; };
+export const Capacitor = { getPlatform: () => new URLSearchParams(location.search).get('hp') || 'android' };
 export const SystemBars = { setStyle: async o => { T.bars = o.style; } };
 export const App = { addListener: on, minimizeApp: async () => { T.min++; } };
 export const registerPlugin = () => ({ arrivals: async () => ({ items: T.arrivals }), forget: async () => {}, openAppInfo: async () => { T.calls.push('appinfo'); } });

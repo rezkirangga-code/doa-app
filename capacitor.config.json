@@ -3,6 +3,7 @@
   "appName": "Miracle",
   "webDir": "www",
   "android": { "backgroundColor": "#F6F3E8" },
+  "ios": { "backgroundColor": "#F6F3E8", "handleApplicationNotifications": false },
   "plugins": {
     "LocalNotifications": { "smallIcon": "ic_stat_doa", "iconColor": "#6B7753" }
   }

@@ -102,5 +102,16 @@ with sync_playwright() as pw:
         for v in ('beranda','harian','doa'): a('go',v); assert p.evaluate('document.documentElement.scrollWidth')<=w,(w,v)
         a('go','beranda'); a('atur'); assert p.evaluate('document.documentElement.scrollWidth')<=w,(w,'atur'); back()
     p.set_viewport_size({'width':390,'height':844}); a('open'); a('begin'); p.wait_for_timeout(200); p.screenshot(path='/tmp/s-step.png')
+    # iPhone: own wording, a sound, and a swipe from the left edge goes back (never from the middle, never up or down)
+    p.close(); p=c.new_page(); p.on('pageerror',lambda e:errs.append(str(e))); p.goto(url+'?hp=ios'); p.wait_for_selector('.page')
+    if 'Doa yang tepat' in h(): a('onb','bacaan');a('onb','kota');a('pickcity','Kota Bandung');a('finishonb')
+    swipe=lambda x,to,dy=0: p.evaluate('''([x,to,dy])=>{const e=document.getElementById('app'),t=(X,Y)=>new Touch({identifier:1,target:e,clientX:X,clientY:Y}),f=(n,q,l)=>e.dispatchEvent(new TouchEvent(n,{bubbles:true,touches:l,changedTouches:[q]}));const s=t(x,400),z=t(to,400+dy);f('touchstart',s,[s]);f('touchend',z,[])}''',[x,to,dy])
+    a('atur'); w=p.inner_text('#app'); p.evaluate('__phone.granted="granted"')
+    if p.get_attribute('[data-a=remind]','aria-checked')=='false': a('remind')
+    p.wait_for_timeout(300); w=p.inner_text('#app'); assert 'pengaturan iPhone' in w and 'Xiaomi' not in w and 'info aplikasi' not in w
+    s=phone()['scheduled']; assert 0<len(s)<=63 and all(x['sound']=='default' for x in s)
+    swipe(200,390); swipe(5,40); swipe(5,200,300); assert h()=='Pengaturan'
+    a('legal','privasi'); p.wait_for_selector('.legal'); swipe(5,200); assert p.locator('.sheet').count()==0 and h()=='Pengaturan'
+    swipe(5,200); assert 'Pengaturan' not in h(); print('iphone reminders waiting:',len(s))
     b.close()
 print('outside requests:',ext); print('errors:',[e for e in errs if 'ERR_INTERNET_DISCONNECTED' not in e and 'Failed to load resource' not in e])

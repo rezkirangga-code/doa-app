@@ -1,6 +1,6 @@
 // Everything the phone app adds to the web test app: content updates, the reminder, the back button.
 // The web files in web/ stay as they are; scripts/build.mjs connects them to this file.
-import { registerPlugin, SystemBars } from '@capacitor/core';
+import { Capacitor, registerPlugin, SystemBars } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { LocalNotifications as LN } from '@capacitor/local-notifications';
 import { Geolocation } from '@capacitor/geolocation';
@@ -9,7 +9,8 @@ import { nearest, moved } from './location.js';
 import { contentStore } from './update.js';
 import { planPagi, FIRST_ID, TEST_ID } from './plan.js';
 
-const ReminderLog = registerPlugin('ReminderLog'); // our own small Android part
+const ReminderLog = registerPlugin('ReminderLog'); // our own small native part, one for Android and one for iPhone
+const IOS = Capacitor.getPlatform() === 'ios', SETTINGS = IOS ? 'pengaturan iPhone' : 'info aplikasi';
 const CHANNEL = 'pengingat', LOGKEY = 'doa-pengingat', HOUR = 3600000, MIN = 60000;
 const AFTER = [15, 30, 45];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -63,13 +64,13 @@ function reschedule(force) {
   }).catch(() => { sig = ''; });
 }
 // isExactNotification false: a few minutes late is fine, and no special alarm permission is needed.
-const note = (id, at, title, body) => ({ id, title, body, channelId: CHANNEL, isExactNotification: false, autoCancel: false, schedule: { at: new Date(at), allowWhileIdle: true }, extra: { open: 'pagi' } });
+const note = (id, at, title, body) => ({ id, title, body, channelId: CHANNEL, isExactNotification: false, autoCancel: false, schedule: { at: new Date(at), allowWhileIdle: true }, ...(IOS && { sound: 'default' }), extra: { open: 'pagi' } });
 async function allowed() { permission = (await quiet(LN.checkPermissions()))?.display || 'denied'; return permission === 'granted'; }
 async function ask() {
   if (!await allowed()) permission = (await quiet(LN.requestPermissions()))?.display || 'denied';
   return permission === 'granted';
 }
-// Android tells us when a reminder really appeared; keep that next to the planned time.
+// The phone tells us when a reminder really appeared; keep that next to the planned time.
 async function collect() {
   const got = (await quiet(ReminderLog.arrivals()))?.items || [], log = readLog();
   got.forEach(x => { if (log.plan[x.id] && !log.arrived[x.id]) log.arrived[x.id] = x.at; });
@@ -117,9 +118,9 @@ function settings(version) {
   return `<section class="card"><h3>Pengingat</h3>
     <button class="switch" role="switch" aria-checked="${!!w}" data-a="remind">Ingatkan dzikir pagi</button>
     ${w ? `<span class="c">Menit setelah Subuh</span><div class="seg" role="group" aria-label="Menit setelah Subuh">${AFTER.map(n => `<button data-a="remindafter" data-v="${n}" aria-pressed="${n === w.after}">${n} menit</button>`).join('')}</div>
-      ${permission === 'granted' ? `<p class="s">${next ? `Berikutnya ${app.dayName(next)}, sekitar pukul ${app.hm(next)}. ` : ''}Bisa terlambat beberapa menit, tergantung pengaturan baterai ponselmu.</p>` : '<p class="note" style="margin:0">Izin notifikasi belum aktif, jadi pengingat belum bisa muncul. Aktifkan lewat info aplikasi.</p>'}
-      <p class="s">Kalau pengingat tidak muncul, buka info aplikasi. Di Xiaomi, Oppo, atau Vivo, izinkan mulai otomatis dan lepaskan batas baterai.</p>
-      <button class="btn quiet" data-a="appinfo">Buka info aplikasi</button>
+      ${permission === 'granted' ? `<p class="s">${next ? `Berikutnya ${app.dayName(next)}, sekitar pukul ${app.hm(next)}. ` : ''}${IOS ? 'Kalau mode Fokus atau Jangan Ganggu menyala, pengingat masuk tanpa suara.' : 'Bisa terlambat beberapa menit, tergantung pengaturan baterai ponselmu.'}</p>` : `<p class="note" style="margin:0">Izin notifikasi belum aktif, jadi pengingat belum bisa muncul. Aktifkan lewat ${SETTINGS}.</p>`}
+      <p class="s">${IOS ? 'Kalau pengingat tidak muncul, buka pengaturan iPhone, ketuk Notifikasi, lalu nyalakan izinnya.' : 'Kalau pengingat tidak muncul, buka info aplikasi. Di Xiaomi, Oppo, atau Vivo, izinkan mulai otomatis dan lepaskan batas baterai.'}</p>
+      <button class="btn quiet" data-a="appinfo">Buka ${SETTINGS}</button>
       <button class="btn quiet" data-a="remindtest">Coba, muncul 1 menit lagi</button>` : '<p class="s">Satu pengingat lembut setiap pagi. Tidak muncul kalau dzikir pagi hari itu sudah selesai.</p>'}
     ${r.length ? `<h3>Catatan pengingat</h3><ul class="col">${r.map(x => `<li class="s">${esc(x)}</li>`).join('')}</ul><button class="link" data-a="copylog">Kirim catatan pengingat</button>` : ''}</section>
     <section class="card"><h3>Isi doa</h3><p class="s">Perbaikan teks bisa masuk tanpa memasang ulang aplikasi. Isi sekarang versi ${esc(version)}.</p><button class="btn quiet" data-a="checkcontent">Periksa pembaruan isi</button>${status ? `<p class="s" role="status">${esc(status)}</p>` : ''}</section>
@@ -147,7 +148,7 @@ const actions = {
   async locate() {
     app.toast('Mencari kotamu…');
     const h = await here(true); located = Date.now();
-    if (h.denied) return app.sheet('Tidak apa-apa, pilih kotamu saja', line('Izin lokasi belum diberikan. Pilih kota dari daftar, atau nyalakan izinnya nanti di info aplikasi.') + button('close', '', 'Pilih kota sendiri') + button('appinfo', '', 'Buka info aplikasi', true));
+    if (h.denied) return app.sheet('Tidak apa-apa, pilih kotamu saja', line(`Izin lokasi belum diberikan. Pilih kota dari daftar, atau nyalakan izinnya nanti di ${SETTINGS}.`) + button('close', '', 'Pilih kota sendiri') + button('appinfo', '', `Buka ${SETTINGS}`, true));
     if (h.lat == null) return app.sheet('Lokasi belum terbaca', line('Periksa apakah lokasi ponselmu menyala, lalu coba lagi. Kamu juga bisa memilih kota dari daftar.') + button('close', '', 'Pilih kota sendiri'));
     const n = nearest(CITIES, h, zone());
     n ? offer(n) : app.sheet('Kotamu belum ada di daftar', line('Saat ini baru tersedia kota di Indonesia, sesuai zona waktu ponselmu. Pilih kota sendiri dari daftar.') + button('close', '', 'Pilih kota sendiri'));
@@ -169,6 +170,13 @@ const bars = () => quiet(SystemBars.setStyle({ style: document.documentElement.d
 quiet(LN.addListener('localNotificationActionPerformed', openPagi));
 quiet(LN.createChannel({ id: CHANNEL, name: 'Pengingat dzikir', description: 'Pengingat dzikir pagi', importance: 3, visibility: 1 }));
 quiet(App.addListener('backButton', () => { if (!app || !app.back()) quiet(App.minimizeApp()); }));
+// An iPhone has no back button: a swipe from the left edge does the same.
+if (IOS) {
+  let from = null;
+  addEventListener('touchstart', e => { const t = e.touches[0]; from = e.touches.length === 1 && t.clientX < 24 ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+  addEventListener('touchcancel', () => { from = null; }, { passive: true });
+  addEventListener('touchend', e => { const t = e.changedTouches[0]; if (app && from && t.clientX - from.x > 70 && Math.abs(t.clientY - from.y) < 60) app.back(); from = null; }, { passive: true });
+}
 quiet(App.addListener('resume', () => { if (app) awake(); }));
 new MutationObserver(bars).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sky'] });
 

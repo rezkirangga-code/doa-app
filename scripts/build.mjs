@@ -39,7 +39,7 @@ write('app.js', hook('app.js', read('web/app.js'), [
     // Never swap texts under someone who is reading; then the new pack waits for the next start.
     setContent(c) { if (layer.innerHTML || !['beranda', 'harian', 'doa', 'atur'].includes(V.view)) return false; C = c; if (P.resume && !C.flows[P.resume.flow]?.screens[P.resume.idx]) P.resume = null; draw(); return true; },
     openPagi() { if (!P.onboarded || V.view === 'langkah') return; close(); V.shift = 0; A.open('pagi'); },
-    // Android back button. false = nothing left to go back to.
+    // Android back button and the iPhone's edge swipe. false = nothing left to go back to.
     back() {
       if (layer.innerHTML) close(); else if (V.view === 'langkah') A.exit(); else if (V.view === 'beranda' || V.view === 'mulai') return false;
       else if (!P.onboarded) go({ bacaan: 'mulai', kota: 'bacaan', topik: 'kota' }[V.view]); else if (['harian', 'doa', 'selesai'].includes(V.view)) go('beranda'); else A.back();
@@ -84,6 +84,6 @@ if (base && !base.endsWith('/')) base += '/';
 if (base && !fake && !base.startsWith('https://')) throw new Error('contentBase harus https');
 write('config.json', JSON.stringify({ contentBase: base }));
 
-await build({ entryPoints: [join(root, 'src/native.js')], outfile: join(out, 'native.js'), bundle: true, format: 'iife', minify: !fake, target: 'chrome100', legalComments: 'none',
+await build({ entryPoints: [join(root, 'src/native.js')], outfile: join(out, 'native.js'), bundle: true, format: 'iife', minify: !fake, target: ['chrome100', 'safari16'], legalComments: 'none',
   alias: fake ? Object.fromEntries(['core', 'app', 'local-notifications', 'geolocation', 'share'].map(p => [`@capacitor/${p}`, join(root, 'test/fakes.js')])) : {} });
 console.log(`${fake ? 'www-test' : 'www'} siap · isi ${JSON.parse(text).version} · pembaruan ${base || '(belum dipasang)'}`);

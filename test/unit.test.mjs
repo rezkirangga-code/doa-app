@@ -97,6 +97,13 @@ test('no reminder for a day already done, or a time already past', () => {
   assert.equal(p(sub - 60000), 0); assert.equal(p(sub - 60000, { [day]: { pagi: 1 } }), 1); assert.equal(p(sub + 40 * 60000), 1);
 });
 
+test('iPhone keeps at most 64 waiting notifications: the plan and the trial reminder fit, in every place and month', () => {
+  for (const city of CITIES) for (let m = 0; m < 12; m++) {
+    const plan = planPagi({ engine: Engine, city, now: Date.UTC(2027, m, 1, 12), after: 30 });
+    assert.ok(plan.length + 1 <= 64, city.name); assert.equal(new Set(plan.map(x => x.id)).size, plan.length);
+  }
+});
+
 test('location: nearest city in the phone\'s time zone, never a wrong zone', () => {
   const n = (lat, lon, tz) => nearest(CITIES, { lat, lon }, tz);
   for (const c of CITIES) { const x = n(c.lat + .003, c.lon - .003, c.tz); assert.ok([x.city, ...x.others].some(o => o.name === c.name), c.name); }
