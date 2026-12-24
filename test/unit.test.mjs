@@ -24,6 +24,17 @@ test('a pack with something missing is refused', () => {
   for (const x of [null, [], {}, 'x']) assert.ok(checkPack(x).length);
 });
 
+test('Ramadan in a pack is optional, but never half', () => {
+  const plain = p => { for (const k of ['ramsahur', 'puasa', 'berbuka', 'tuanrumah', 'qadar']) delete p.flows[k]; delete p.ramadan; return p; };
+  assert.deepEqual(checkPack(plain(pack())), []);
+  const screen = (o = {}) => ({ kind: 'amalan', title: 'x', ilmu: 'x', ilmuPill: { type: 'sahih', grade: 'Sahih', ref: 'x 1' }, pill: { type: 'sahih', grade: 'Sahih', ref: 'x 1' }, info: { times: [['Imsak', 'imsak'], ['Batas makan', 'batasMakan']], lines: ['x'] }, sheet: { text: 'x', book: 'x' }, stepNo: 1, stepTotal: 1, ...o });
+  const full = (f = () => {}) => { const p = plain(pack()); p.ramadan = { awal: '2027-02-08', akhir: null, pasti: false }; for (const k of ['ramsahur', 'puasa', 'berbuka', 'tuanrumah', 'qadar']) p.flows[k] = { name: k, screens: [screen()] }; f(p); return checkPack(p); };
+  assert.deepEqual(full(), []);
+  for (const akhir of ['2027-03-08', '2027-03-09']) assert.deepEqual(full(p => { p.ramadan = { awal: '2027-02-08', akhir, pasti: true }; }), []);
+  const bad = [p => { p.ramadan.awal = '2027-02-30'; }, p => { p.ramadan.awal = '8 Feb'; }, p => { p.ramadan.akhir = '2027-03-07'; }, p => { p.ramadan.akhir = '2027-03-10'; }, p => { p.ramadan.akhir = 'nanti'; }, p => { delete p.ramadan.pasti; }, p => { delete p.flows.qadar; }, p => { delete p.flows.berbuka.screens[0].ilmu; }, p => { p.flows.berbuka.screens[0].tunggu = 'buka'; }, p => { p.flows.berbuka.screens[0].lebih = { judul: 'x', ringkas: 'x', isi: [] }; }, p => { p.flows.berbuka.screens[0].lebih = { judul: '', ringkas: 'x', isi: [{ t: 'x', d: 'x' }] }; }];
+  bad.forEach((f, i) => assert.ok(full(f).length, 'case ' + i));
+});
+
 const memory = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k), m }; };
 const next = (version, change = () => {}) => { const p = pack(); p.version = version; change(p); return JSON.stringify(p); };
 async function setup({ serial = 1 } = {}) {

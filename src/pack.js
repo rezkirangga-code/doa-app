@@ -8,10 +8,14 @@ const PILLS = ['sahih', 'hasan', 'quran', 'ulama'];
 const FLOWS = ['h04r', 'h04l', 'h04l7', 'dhuha', 'pr', 'pl', 'er', 'el', 'tr', 'tl', 'tg', 'sendiri', 'tidur', 'gelisah', 'takut', 'marah', 'utang', 'rezeki', 'sakit', 'jenguk', 'musibah', 'ortu', 'keluarga', 'nikmat', 'tahajud', 'sahur', 'fajar', 'rawatib', 'jumat', 'iqamah'];
 // Screens quoted on the "Sekarang" card (FLOWINFO in app.js).
 const QUOTED = [['pr', 4], ['er', 0], ['h04r', 2], ['dhuha', 0], ['tidur', 0], ['tahajud', 0], ['sahur', 0], ['fajar', 0], ['jumat', 0]];
-const TIMES = ['malam', 'subuh', 'terbit', 'dhuha', 'dhuhaUtama', 'dhuhaEnd', 'dzuhur', 'ashar', 'maghrib', 'isya', 'tengah', 'sepertiga'];
+const TIMES = ['malam', 'subuh', 'terbit', 'dhuha', 'dhuhaUtama', 'dhuhaEnd', 'dzuhur', 'ashar', 'maghrib', 'isya', 'tengah', 'sepertiga', 'imsak', 'batasMakan'];
+// Ramadan is optional. A pack that has it must have all of it.
+const RAMADAN = ['ramsahur', 'puasa', 'berbuka', 'tuanrumah', 'qadar'], RAMADAN_QUOTED = ['ramsahur', 'berbuka', 'qadar'];
 
 const filled = v => typeof v === 'string' && v.trim() !== '';
 const obj = v => v && typeof v === 'object' && !Array.isArray(v);
+// A real date as day number, or NaN.
+const dayOf = v => { const t = /^\d{4}-\d{2}-\d{2}$/.test(v) ? Date.parse(v) : NaN; return !isNaN(t) && new Date(t).toISOString().slice(0, 10) === v ? t / 86400000 : NaN; };
 const arabic = v => filled(v) && /[\u0621-\u064A]/.test(v);
 
 export function checkPack(p) {
@@ -56,10 +60,19 @@ export function checkPack(p) {
         need((n.lines || []).every(filled), `${at}: keterangan kosong`);
       }
       if (s?.ilmuPill) pill(s.ilmuPill, `${at}.ilmuPill`);
+      if (s?.tunggu != null) need(TIMES.includes(s.tunggu), `${at}: waktu tunggu tidak dikenal`);
+      if (s?.lebih != null) { const l = s.lebih; need(filled(l?.judul) && filled(l?.ringkas) && Array.isArray(l?.isi) && l.isi.length > 0 && l.isi.every(x => filled(x?.t) && filled(x?.d)), `${at}: penjelasan tambahan tidak lengkap`); }
       if (s?.target != null) need(Number.isInteger(s.target) && s.target > 0, `${at}: hitungan salah`);
     });
   }
-  for (const [k, i] of QUOTED) { const s = p.flows[k]?.screens?.[i]; need(filled(s?.ilmu) && obj(s?.ilmuPill), `flows.${k}[${i}]: kutipan untuk Beranda tidak ada`); }
+  if (p.ramadan != null) {
+    const r = p.ramadan, awal = dayOf(r?.awal), n = r?.akhir == null ? 30 : dayOf(r.akhir) - awal + 1;
+    need(!isNaN(awal), 'ramadan.awal: tanggal salah');
+    need(n === 29 || n === 30, 'ramadan.akhir: harus hari ke-29 atau ke-30');
+    need(typeof r?.pasti === 'boolean', 'ramadan.pasti: harus true atau false');
+    for (const k of RAMADAN) need(Array.isArray(p.flows[k]?.screens) && p.flows[k].screens.length > 0, `flows.${k}: tidak ada`);
+  }
+  for (const [k, i] of p.ramadan != null ? [...QUOTED, ...RAMADAN_QUOTED.map(k => [k, 0])] : QUOTED) { const s = p.flows[k]?.screens?.[i]; need(filled(s?.ilmu) && obj(s?.ilmuPill), `flows.${k}[${i}]: kutipan untuk Beranda tidak ada`); }
   for (const k of ['selesai', 'dekat']) { const a = p.ayat?.[k]; need(arabic(a?.ar) && filled(a?.tr) && filled(a?.arti) && filled(a?.ref), `ayat.${k}: tidak lengkap`); }
   for (const k of ['guide', 'adab']) need(Array.isArray(p[k]) && p[k].length > 0 && p[k].every(g => filled(g.t) && filled(g.d) && filled(g.ref)), `${k}: tidak lengkap`);
   return bad;

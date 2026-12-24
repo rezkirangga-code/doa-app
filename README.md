@@ -2,7 +2,7 @@
 
 The web test app, wrapped for Android and iPhone with Capacitor 8. Works offline, updates its texts without a new release, and has one dzikir pagi reminder.
 
-- `web/`: exact copy of the web test app's files. Do not edit here except `content.json`; to update, copy the new files over it.
+- `web/`: the web test app's files. Edited here on purpose for Ramadan and the prayer-time corrections (24 Dec 2026): `app.js`, `app.css`, `engine.js`, `content.json`. Bring those changes to the web test app before copying its files over this folder again.
 - `src/`: what the phone app adds. `scripts/build.mjs` joins the two into `www/` and stops if the test app changed at a joining point.
 - `ios/`: the iPhone project (Swift Package Manager, iOS 16.4 or later, iPhone only). It runs only in the simulator for now: a real iPhone needs signing with an Apple account.
 - `android/`: the Android project. App ID `id.doaharian.uji` is for tests only; choose the real one before Play Store.
@@ -19,17 +19,22 @@ Roll back: Actions > "Terbitkan isi doa" > Run workflow > write the older versio
 
 ## Location and legal pages
 - "Pakai lokasi saya" asks for approximate location only and picks the nearest city from the list in the phone's own time zone. The three closest are offered, because distance is measured to each capital.
-- `kota/`: all 514 kabupaten/kota and the prayer-time engine tuned to Kemenag (project doc `claude/kota-data.md`). The same data and engine are already inside `web/engine.js`; change both together. `npm test` compares all 514 places with 3,745 official times and fails if any prayer starts early. Ship `LISENSI-wilayah.txt` with the data.
+- `kota/`: all 514 kabupaten/kota and the prayer-time engine tuned to Kemenag (project doc `claude/kota-data.md`). The same data and engine are already inside `web/engine.js`; change both together. `npm test` compares all 514 places with 3,745 official times and fails if any prayer starts early, or if Terbit or the eating limit comes late. Nias Utara, Konawe Kepulauan and Empat Lawang: the official times there are too early for the sun, so prayer starts use our own point, and Terbit and Imsak the earlier of the two. Ship `LISENSI-wilayah.txt` with the data.
 - `legal/` holds the privacy page and terms. App name, developer and contact email come from `app.config.json`. They are shown inside Pengaturan and published as `privasi.html` and `ketentuan.html` on GitHub Pages; Play Store needs the first address.
 
 ## Commands
-`npm ci` · `npm test` · `python3 test/walk.py` (browser walk) · `npm run sync` (build + copy into android/) · `npm run sync:ios` (the same for ios/)
+`npm ci` · `npm test` · `python3 test/walk.py` (browser walk) · `python3 test/ramadan.py` (Ramadan, hour by hour) · `npm run sync` (build + copy into android/) · `npm run sync:ios` (the same for ios/)
 
 ## iPhone
 - Actions > "Aplikasi iPhone (simulator)" builds without signing and uses the app like a person would, in three parts at the same time. Download `iphone-…` from the finished run for the pictures. The tests are in `ios/App/AppUITests/`, started by `scripts/ios-check.sh`.
 - On a Mac: `npm ci && npm run sync:ios`, then open `ios/App/App.xcodeproj`.
 - `ios/App/App/ReminderLog.swift` is the twin of the Android reminder log. iOS allows 64 waiting notifications; the app plans 30 plus one trial.
 - A swipe from the left edge does what Android's back button does.
+
+## Ramadan
+- Everything follows `ramadan` in `web/content.json`: `awal`, `akhir` (last fasting day, `null` until it is announced) and `pasti`. After the announcement: correct the date, set `pasti: true`, raise `version`, publish.
+- The eating limit is Imsak + 10 minutes. Never show Subuh for eating: it has a minute added, which is safe for praying only.
+- An app without the times `imsak` and `batasMakan` refuses a pack with Ramadan and keeps its old texts. Release the new app first, publish the texts after.
 
 ## Good to know
 - Reminders use inexact alarms on purpose. They are planned 30 days ahead and renewed each time the app opens.
