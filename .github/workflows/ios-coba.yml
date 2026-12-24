@@ -36,7 +36,7 @@ jobs:
                   tap("Buka pengaturan iPhone"); look("notifications cold")
                   app.activate(); tap("Buka pengaturan iPhone"); look("notifications warm")
                   app.activate(); tap("Lokasi"); see("Waktu shalat untuk tempatmu"); tap("Pakai lokasi saya")
-                  answer(["Don\u{2019}t Allow", "Don't Allow", "Jangan Izinkan"]); see("Tidak apa-apa, pilih kotamu saja")
+                  answer(["Don’t Allow", "Don't Allow", "Jangan Izinkan"]); see("Tidak apa-apa, pilih kotamu saja")
                   settings.terminate()
                   tap("Buka pengaturan iPhone"); look("location cold")
                   app.activate(); tap("Buka pengaturan iPhone"); look("location warm")
