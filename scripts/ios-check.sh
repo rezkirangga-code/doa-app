@@ -52,6 +52,14 @@ for T in "$@"; do
   grep -E "error:|ARRIVAL|SETTINGS|Fatal" "$OUT/$T.log" | sort -u | head -20
   [ $CODE = 0 ] || { xcrun xcresulttool get test-results summary --path "$OUT/$T.xcresult" 2>/dev/null | jq -r '.testFailures[]?|"error: " + .failureText'; tail -5 "$OUT/$T.log"; }
   [ $CODE = 0 ] && echo "PASS $T ($SECONDS s)" || { echo "FAIL $T ($SECONDS s)"; FAIL=1; }
+  if [ "$T" = testPhoneSettings ]; then
+    # What the phone's settings were asked to open, from iOS's own log: each button is pressed twice.
+    xcrun simctl spawn "$SIM" log show --last 15m --style compact --predicate 'subsystem == "com.apple.SettingsApp" AND category == "URL Handling"' > "$OUT/settings.log" 2>/dev/null
+    asked() { grep -F ' Start (' "$OUT/settings.log" | grep -cF "url: '$1'"; }
+    A=$(asked "app-prefs:$ID&target=com.apple.settings.notifications"); B=$(asked "app-prefs:$ID")
+    echo "settings asked for: this app's notifications $A times, this app's page $B times"
+    [ "$A" = 2 ] && [ "$B" = 2 ] || { echo "FAIL the buttons do not ask for the right settings page"; FAIL=1; }
+  fi
   if [ "$T" = testReminder ]; then
     # What iOS itself has waiting, read from the simulator's disk.
     PENDING=$(find "$HOME/Library/Developer/CoreSimulator/Devices/$SIM/data/Library/UserNotifications" -name 'PendingNotifications.plist' -exec plutil -convert xml1 -o - {} \; 2>/dev/null | grep -oE '<string>1[0-9]{5}</string>' | sort -u | wc -l | tr -d ' ')
