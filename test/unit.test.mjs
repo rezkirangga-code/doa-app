@@ -81,15 +81,17 @@ test('no prayer starts earlier than Kemenag, all 514 places', () => {
   const N = s => s.toUpperCase().replace(/[^A-Z]/g, ''), other = { 'KAB. KEPULAUAN SIAU TAGULANDANG BIARO': 'KAB. KEP. SIAU TAGULANDANG BIARO', 'KAB. OGAN KOMERING ILIR': 'KAB. OGAN KOMERING', 'KAB. MALUKU TENGGARA BARAT': 'KAB. KEPULAUAN TANIMBAR', 'KAB. MAMUJU UTARA': 'KAB. PASANGKAYU', 'KOTA JAKARTA': 'JAKARTA PUSAT' };
   for (const l of readFileSync('kota/uji-20-feb-2027.txt', 'utf8').trim().split('\n')) { const [n, t] = l.split('|'), k = kota.find(k => N(k[1]) === N(other[n] || n)); assert.ok(k, n); rows.push([k[1], '2027-02-20', t.split(' ')]); }
   assert.equal(new Set(rows.map(r => r[0])).size, 514);
-  const late = []; let checks = 0;
+  const late = []; let checks = 0, widest = 0;
   for (const [name, date, times] of rows) {
     const city = CITIES.find(c => c.name === name); assert.ok(city, name); assert.equal(times.length, 7);
     const got = Engine.kemenagDay(city, Date.parse(date) / 86400000);
-    keys.forEach((k, i) => { const min = Math.round((got[k] / 60000 + city.tz * 60) % 1440), d = min - (+times[i].slice(0, 2) * 60 + +times[i].slice(2)); checks++; if (k !== 'terbit') assert.ok(d >= 0, `${name} ${date} ${k} ${d}`); if (Math.abs(d) > 2) late.push(name); });
+    const limit = Math.round(((got.imsak + 10 * Engine.MIN) / 60000 + city.tz * 60) % 1440) - (+times[0].slice(0, 2) * 60 + +times[0].slice(2));
+    assert.ok(limit <= 0, `${name} ${date} eating limit ${limit}`); widest = Math.min(widest, limit);
+    keys.forEach((k, i) => { const min = Math.round((got[k] / 60000 + city.tz * 60) % 1440), d = min - (+times[i].slice(0, 2) * 60 + +times[i].slice(2)); checks++; if (k === 'terbit') assert.ok(d <= 0, `${name} ${date} terbit ${d}`); else assert.ok(d >= 0, `${name} ${date} ${k} ${d}`); if (Math.abs(d) > 2) late.push(name); });
   }
-   console.log(checks, 'times checked; more than 2 minutes off:', [...new Set(late)].join(', ') || 'none');
-  // Known: Kemenag seems to use another reference point for these four. Late, never early.
-  assert.deepEqual([...new Set(late)].sort(), ['Kab. Empat Lawang', 'Kab. Konawe Kepulauan', 'Kab. Nias Utara', 'Kab. Pohuwato']);
+   console.log(rows.length, 'daily schedules,', checks, 'times checked; eating limit 0 to', -widest, 'minutes before the official Subuh; more than 2 minutes off:', [...new Set(late)].join(', ') || 'none');
+  // Known: the official times here fit a point further east. Our prayer starts stay 4 to 6 minutes later on purpose, never early.
+  assert.deepEqual([...new Set(late)].sort(), ['Kab. Empat Lawang', 'Kab. Konawe Kepulauan', 'Kab. Nias Utara']);
 });
 test('no reminder for a day already done, or a time already past', () => {
   const city = CITIES.find(c => c.name === 'Jakarta Selatan'), day = Math.floor((Date.UTC(2026, 11, 24, 0) + city.tz * 3600000) / Engine.DAY), sub = Engine.milestones(city, day).subuh;

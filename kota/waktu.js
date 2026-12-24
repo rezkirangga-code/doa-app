@@ -23,7 +23,16 @@ const Waktu = (() => {
     return t;
   }
   const up = ms => Math.ceil(ms / MIN) * MIN, down = ms => Math.floor(ms / MIN) * MIN;
+  // Here the official times fit a point 0.8 to 1 degree further east, so they come before the sun does. Our own point is right.
+  // What starts something keeps our point; what ends something (Terbit, Imsak and the eating limit) takes the earlier of the two.
+  const OFFICIAL = { 'Kab. Nias Utara': [1.389, 98.341], 'Kab. Konawe Kepulauan': [-3.994, 124.018], 'Kab. Empat Lawang': [-3.49, 103.923] };
   function kemenagDay(city, day, safety = 1) {
+    const t = atPoint(city, day, safety), o = OFFICIAL[city.name || city.nama];
+    t.terbitDiSini = t.terbit;
+    if (o) { const e = atPoint({ ...city, lat: o[0], lon: o[1] }, day, safety); t.terbit = Math.min(t.terbit, e.terbit); t.imsak = Math.min(t.imsak, e.imsak); }
+    return t;
+  }
+  function atPoint(city, day, safety) {
     const band = city.band || 0, u = new Date(day * DAY), dip = band === 2 ? DIP : 0;
     const p = new CalculationParameters('Other', 20 + dip, 18 + dip);
     p.madhab = Madhab.Shafi; p.rounding = Rounding.None;
@@ -41,6 +50,6 @@ const Waktu = (() => {
     };
   }
   const load = d => d.kota.map(r => ({ ...Object.fromEntries(d.kolom.map((k, i) => [k, r[i]])), provinsi: d.prov[r[2]] }));
-  return { kemenagDay, load, DAY, MIN };
+  return { kemenagDay, load, DAY, MIN, OFFICIAL };
 })();
 if (typeof module !== 'undefined') module.exports = Waktu;
