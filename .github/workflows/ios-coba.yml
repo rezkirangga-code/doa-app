@@ -1,0 +1,69 @@
+# Temporary: why was the iPhone's Settings gone after the second press of the button? Removed again once that is known.
+name: Coba pengaturan iPhone
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/ios-coba.yml']
+permissions:
+  contents: read
+jobs:
+  coba:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run sync:ios
+      - name: Coba
+        run: |
+          python3 - <<'P'
+          f='ios/App/AppUITests/AppUITests.swift'; s=open(f).read().rstrip(); assert s.endswith('}')
+          open(f,'w').write(s[:-1]+'''
+              func testProbe() {
+                  continueAfterFailure = true
+                  let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+                  start()
+                  tap("Pengaturan"); tap("Ingatkan dzikir pagi"); answer(["Allow", "Izinkan"]); see("Berikutnya")
+                  settings.terminate()
+                  for i in 1...14 {
+                      if i > 1 { app.activate(); _ = app.wait(for: .runningForeground, timeout: 30) }
+                      let before = settings.state.rawValue
+                      tap("Buka pengaturan iPhone")
+                      let t = Date(); var seen = "\\(settings.state.rawValue)"; var last = seen
+                      while Date().timeIntervalSince(t) < 14 {
+                          let s = "\\(settings.state.rawValue)"
+                          if s != last { seen += " > \\(s) at \\(String(format: "%.1f", Date().timeIntervalSince(t)))s"; last = s }
+                          Thread.sleep(forTimeInterval: 0.3)
+                      }
+                      print("PROBE \\(i) \\(Date()) settings before=\\(before) after=\\(seen) app=\\(app.state.rawValue)")
+                  }
+              }
+          }
+          ''')
+          P
+          xcodebuild build-for-testing -quiet -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO || exit 1
+          export TEST_RUNNER_SAFE_TOP=0 TEST_RUNNER_SAFE_BOTTOM=0
+          SIM=$(xcrun simctl create coba "iPhone 17 Pro" com.apple.CoreSimulator.SimRuntime.iOS-26-5); xcrun simctl bootstatus "$SIM" -b > /dev/null; sleep 240
+          cat > /tmp/crash.py <<'P'
+          import sys, json, glob, os
+          for f in sorted(glob.glob(os.path.expanduser('~/Library/Logs/DiagnosticReports/*.ips')), key=os.path.getmtime):
+              h, _, b = open(f).read().partition('\n')
+              try: b = json.loads(b)
+              except Exception: print('CRASH', os.path.basename(f)); continue
+              im = b.get('usedImages', []); th = next((t for t in b.get('threads', []) if t.get('triggered')), {}); bt = b.get('lastExceptionBacktrace') or th.get('frames', [])
+              print('CRASH', os.path.basename(f), b.get('captureTime'), json.dumps(b.get('exception')), json.dumps(b.get('termination'))[:300], json.dumps(b.get('asi'))[:700])
+              for x in bt[:16]: print('CRASH    ', im[x['imageIndex']].get('name') if x.get('imageIndex', -1) < len(im) else '?', x.get('symbol'))
+          P
+          LOG() { xcrun simctl spawn "$SIM" log show --last $1 --style compact --predicate '(subsystem == "com.apple.SettingsApp" AND category == "URL Handling" AND eventMessage CONTAINS " Start (") OR (process == "SpringBoard" AND eventMessage CONTAINS "com.apple.Preferences" AND (eventMessage CONTAINS[c] "exit" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "terminat")) OR (process == "Preferences" AND messageType == fault)' 2>/dev/null | cut -c1-420; }
+          xcodebuild test-without-building -xctestrun "$(ls build/Build/Products/*.xctestrun | head -1)" -destination "id=$SIM" -only-testing:AppUITests/AppUITests/testProbe 2>&1 | grep -E 'PROBE|error:|passed|failed' | cut -c1-400
+          echo "--- log"; LOG 12m | head -120; echo "--- crash reports"; python3 /tmp/crash.py
+          # The same request without our app: does Settings also close by itself?
+          xcrun simctl terminate "$SIM" id.doaharian.uji; echo "--- without our app"
+          for i in $(seq 12); do
+            xcrun simctl openurl "$SIM" "app-prefs:id.doaharian.uji&target=com.apple.settings.notifications"; sleep 12
+            P=$(xcrun simctl spawn "$SIM" launchctl list | awk '/UIKitApplication:com.apple.Preferences/{print $1}'); echo "ALONE $i $(date +%T) settings process: ${P:-none}"
+            xcrun simctl launch "$SIM" com.apple.mobilesafari > /dev/null; sleep 4
+          done
+          LOG 5m | head -60; echo "--- crash reports in the end"; python3 /tmp/crash.py | grep '^CRASH [^ ]'
