@@ -11,12 +11,12 @@ pack=json.load(open('web/content.json')); WIB=timezone(timedelta(hours=7)); errs
 LIMIT='Batas makan sudah lewat. Selamat berpuasa.'; DAWN='Subuh sudah masuk. Selamat berpuasa.'
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
-    def phone(when,city='Jakarta Selatan',width=390,saved=None,**ram):
+    def phone(when,city='Jakarta Selatan',width=390,saved=None,muh=None,**ram):
         """A fresh phone at that hour (WIB unless a zone is given)."""
         t=datetime.fromisoformat(when); t=t if t.tzinfo else t.replace(tzinfo=WIB)
         c=b.new_context(viewport={'width':width,'height':844},device_scale_factor=2,timezone_id='Asia/Jakarta',locale='id-ID'); p=c.new_page(); p.set_default_timeout(5000)
         p.on('pageerror',lambda e:errs.append(str(e))); p.clock.install(time=t)
-        q=json.loads(json.dumps(pack)); q['ramadan'].update(ram)
+        q=json.loads(json.dumps(pack)); q['ramadan'].update(ram); q['kalender'][0].update(ram); q['kalender'][1].update(muh or {})
         p.route('**/content.json',lambda r:r.fulfill(body=json.dumps(q),content_type='application/json'))
         p.add_init_script('if(!localStorage.getItem("doa-uji-1"))localStorage.setItem("doa-uji-1",%s)'%json.dumps(json.dumps({'onboarded':True,'started':True,'city':city,**(saved or {})})))
         p.goto(f'http://127.0.0.1:{srv.server_port}/'); p.wait_for_selector('#count'); return p
@@ -88,9 +88,14 @@ with sync_playwright() as pw:
     # 11 Mar: nothing left, not even the setting
     for d in ('2027-03-11T04:00','2027-03-11T18:25','2027-03-11T20:30','2027-03-10T04:00'):
         p=phone(d); no(text(p),'Ramadan','Syawal','Berbuka','Lailatul','Tidak puasa'); no(' '.join(path(p)),'Berbuka','Saat berpuasa','Lailatul'); p.click('[data-a=atur]'); no(text(p),'Ramadan')
-    # "Awal Ramadanku" changes the days and the odd nights
-    p=phone('2027-03-05T20:30'); p.click('[data-a=atur]'); has(text(p),'8 Februari 2027'); p.click('[data-a=awal][data-v="-1"]'); has(text(p),'7 Februari 2027'); p.click('[data-a=back]'); eq(label(p),'Malam ke-28'); has(text(p),'Ramadan · malam ke-28')
-    p=phone('2027-03-05T20:30',saved={'awal':1}); eq(label(p),'Malam ke-26'); has(text(p),'Ramadan · malam ke-26'); p=phone('2027-02-07T04:00',saved={'awal':-1}); eq(card(p),'Sahur')
+    # "Kalender Hijriah": Kemenag unless the reader picks another; the last evening, the nights and the reminders follow the choice
+    MUH={'kalender':'muhammadiyah'}
+    p=phone('2027-03-08T20:00'); eq(label(p),'Malam ke-30'); p.click('[data-a=atur]'); has(text(p),'Kalender Hijriah','1 Ramadan: Senin, 8 Februari 2027 (perkiraan).','1 Syawal: menunggu pengumuman Kemenag, paling lambat Rabu, 10 Maret 2027.'); no(text(p),'Awal Ramadanku','Sehari lebih'); eq(p.get_attribute('[data-a=kalender][data-v=kemenag]','aria-pressed'),'true'); eq(p.inner_text('[data-a=kalender][data-v=kemenag]'),'Kemenag (bawaan)')
+    p.click('[data-a=kalender][data-v=muhammadiyah]'); has(text(p),'1 Ramadan: Senin, 8 Februari 2027.','1 Syawal: Selasa, 9 Maret 2027.'); no(text(p),'(perkiraan)','menunggu pengumuman'); eq(p.get_attribute('[data-a=kalender][data-v=muhammadiyah]','aria-pressed'),'true'); p.click('[data-a=back]'); no(text(p),'Lailatul Qadar','Menunggu'); p.reload(); p.wait_for_selector('#count'); no(text(p),'Lailatul Qadar','Menunggu')
+    p=phone('2027-02-08T10:00'); has(text(p),'Perkiraan. Menunggu pengumuman Kemenag.'); p=phone('2027-02-08T10:00',saved=MUH); has(text(p),'Ramadan · hari ke-1','Kalender Muhammadiyah'); no(text(p),'Perkiraan','Kemenag.')
+    p=phone('2027-03-08T04:00',saved=MUH); eq(card(p),'Sahur'); has(text(p),'Ramadan · malam ke-29'); p=phone('2027-03-08T18:25',saved=MUH); eq(card(p),'Berbuka'); p=phone('2027-03-09T04:00',saved=MUH); assert card(p)!='Sahur'; no(text(p),'Ramadan','Menunggu'); no(' '.join(path(p)),'Saat berpuasa','Berbuka','Lailatul')
+    # a calendar that starts on another day moves the days and the odd nights; an unknown choice falls back to Kemenag
+    p=phone('2027-03-05T20:30',saved=MUH,muh={'awal':'2027-02-07'}); eq(label(p),'Malam ke-28'); p=phone('2027-03-05T20:30',saved=MUH,muh={'awal':'2027-02-09'}); eq(label(p),'Malam ke-26'); p=phone('2027-02-07T04:00',saved=MUH,muh={'awal':'2027-02-07'}); eq(card(p),'Sahur'); p=phone('2027-03-05T20:30',saved={'kalender':'x'}); eq(label(p),'Malam ke-27 · malam ganjil')
     # not fasting today: hidden until Maghrib; Lailatul Qadar stays
     p=phone('2027-03-05T04:00'); p.click('[data-a=nofast]'); assert card(p)!='Sahur'; has(count(p),'menuju Subuh'); x=' '.join(path(p)); no(x,'Saat berpuasa','Berbuka'); eq('Sahur' in path(p),False); has(x,'Lailatul Qadar')
     at(p,'2027-03-05T18:12'); assert card(p)!='Berbuka'; eq('Berbuka' in path(p),False); at(p,'2027-03-05T18:22'); eq('Berbuka' in path(p),True); assert card(p)!='Berbuka'; at(p,'2027-03-06T03:50'); eq(card(p),'Sahur')
@@ -137,6 +142,11 @@ with sync_playwright() as pw:
     p.click('.nowcard .btn'); p.click('[data-a=begin]'); [p.click('#next') for _ in range(7)]; settle(p); eq([n['title'][:11] for n in sch(p)],['Malam ke-28','Malam ke-29'])
     p=phone('2027-03-05T20:30',saved={'remindNight':{'on':True,'at':'tarawih'}},akhir='2027-03-09',pasti=True); settle(p); eq(sch(p)[-1]['title'],'Malam ke-30')
     p=phone('2027-03-05T20:30',saved={'remindNight':{'on':True,'at':'tarawih'}},akhir='2027-03-08',pasti=True); settle(p); eq(sch(p)[-1]['title'],'Malam ke-29 · malam ganjil')
+    # they follow the chosen calendar: Muhammadiyah ends with night 29 (7 March), nothing on the evening of 8 March; a change plans them again
+    ON={'remindNight':{'on':True,'at':'tarawih'}}
+    p=phone('2027-02-26T10:00',saved={**ON,**MUH}); settle(p); eq((len(sch(p)),sch(p)[-1]['title'],hh(sch(p)[-1])[:5]),(9,'Malam ke-29 · malam ganjil','07.03')); p=phone('2027-03-08T10:00',saved={**ON,**MUH}); settle(p); eq(sch(p),[])
+    p=phone('2027-02-26T10:00',saved=ON,akhir='2027-03-09',pasti=True); settle(p); eq((len(sch(p)),hh(sch(p)[-1])[:5]),(10,'08.03')); p.click('[data-a=atur]'); p.click('[data-a=kalender][data-v=muhammadiyah]'); settle(p); eq((len(sch(p)),hh(sch(p)[-1])[:5]),(9,'07.03')); p.click('[data-a=kalender][data-v=kemenag]'); settle(p); eq(len(sch(p)),10)
+    p=phone('2027-02-26T10:00',saved={**ON,**MUH},muh={'awal':'2027-02-07'}); settle(p); eq((sch(p)[0]['title'],hh(sch(p)[0])[:5]),('Malam ke-21 · malam ganjil','26.02'))
     # a tap on it opens tonight's choice; before Isya, or while reading, it does not get in the way
     tapped=lambda p: (p.evaluate("__phone.listeners.localNotificationActionPerformed({notification:{extra:{open:'malam'}}})"),p.wait_for_timeout(100))
     p=phone('2027-03-05T21:00'); tapped(p); has(text(p),'Malam ke-27','Ringan','Sampai Subuh'); p=phone('2027-03-05T18:56'); tapped(p); eq(p.locator('.nowcard').count(),1); p=phone('2027-03-05T21:00'); p.click('.nowcard .btn'); p.click('[data-a=begin]'); tapped(p); eq(p.locator('.flow').count(),1)

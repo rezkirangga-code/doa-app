@@ -32,7 +32,7 @@ Roll back: Actions > "Terbitkan isi doa" > Run workflow > write the older versio
 - A swipe from the left edge does what Android's back button does.
 
 ## Ramadan
-- Everything follows `ramadan` in `web/content.json`: `awal`, `akhir` (last fasting day, `null` until it is announced) and `pasti`. After the announcement: correct the date, set `pasti: true`, raise `version`, publish.
+- Everything follows the calendar the reader chose in Pengaturan ("Kalender Hijriah"): `kalender` in `web/content.json`, each with `awal`, `akhir` (last fasting day, `null` until it is announced) and `pasti`. The first one, Kemenag, is where the app starts; `ramadan` must say the same (the check refuses a pack where they differ). After the announcement: correct the date in both places, set `pasti: true`, raise `version`, publish.
 - The eating limit is Imsak + 10 minutes. Never show Subuh for eating: it has a minute added, which is safe for praying only.
 - An app without the times `imsak` and `batasMakan` refuses a pack with Ramadan and keeps its old texts. Release the new app first, publish the texts after.
 

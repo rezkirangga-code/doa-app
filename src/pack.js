@@ -66,12 +66,22 @@ export function checkPack(p) {
       if (s?.target != null) need(Number.isInteger(s.target) && s.target > 0, `${at}: hitungan salah`);
     });
   }
+  const dates = (r, at) => {
+    const awal = dayOf(r?.awal), n = r?.akhir == null ? 30 : dayOf(r.akhir) - awal + 1;
+    need(!isNaN(awal), `${at}.awal: tanggal salah`);
+    need(n === 29 || n === 30, `${at}.akhir: harus hari ke-29 atau ke-30`);
+    need(typeof r?.pasti === 'boolean', `${at}.pasti: harus true atau false`);
+  };
   if (p.ramadan != null) {
-    const r = p.ramadan, awal = dayOf(r?.awal), n = r?.akhir == null ? 30 : dayOf(r.akhir) - awal + 1;
-    need(!isNaN(awal), 'ramadan.awal: tanggal salah');
-    need(n === 29 || n === 30, 'ramadan.akhir: harus hari ke-29 atau ke-30');
-    need(typeof r?.pasti === 'boolean', 'ramadan.pasti: harus true atau false');
+    dates(p.ramadan, 'ramadan');
     for (const k of RAMADAN) need(Array.isArray(p.flows[k]?.screens) && p.flows[k].screens.length > 0, `flows.${k}: tidak ada`);
+  }
+  // The calendars to choose from. The first is the one the app starts with, and must say the same as "ramadan".
+  if (p.kalender != null) {
+    const K = Array.isArray(p.kalender) ? p.kalender : [];
+    need(K.length > 0 && K.every(k => filled(k?.id) && filled(k.nama)) && new Set(K.map(k => k?.id)).size === K.length, 'kalender: nama kosong atau dobel');
+    K.forEach(k => dates(k, `kalender.${k?.id}`));
+    need(['awal', 'akhir', 'pasti'].every(x => (K[0]?.[x] ?? null) === (p.ramadan?.[x] ?? null)), `kalender.${K[0]?.id}: harus sama dengan "ramadan"`);
   }
   if (p.malam != null) {
     need(Array.isArray(p.malam) && p.malam.length === 10 && p.malam.every((x, i) => x?.n === 21 + i), 'malam: harus sepuluh, urut dari 21');

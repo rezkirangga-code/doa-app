@@ -1,11 +1,27 @@
 {
- "version": "2026-12-25.1",
+ "version": "2026-12-25.2",
  "sheetRevision": 48,
  "ramadan": {
   "awal": "2027-02-08",
   "akhir": null,
   "pasti": false
  },
+ "kalender": [
+  {
+   "id": "kemenag",
+   "nama": "Kemenag",
+   "awal": "2027-02-08",
+   "akhir": null,
+   "pasti": false
+  },
+  {
+   "id": "muhammadiyah",
+   "nama": "Muhammadiyah",
+   "awal": "2027-02-08",
+   "akhir": "2027-03-08",
+   "pasti": true
+  }
+ ],
  "texts": {
   "istighfar": {
    "ar": "أَسْتَغْفِرُ اللَّهَ",

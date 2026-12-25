@@ -39,11 +39,12 @@ const SIZES = [['kecil', '<b>ع</b>Kecil'], ['sedang', '<b>ع</b>Sedang'], ['bes
 const latinSwitch = () => `<button class="switch" role="switch" aria-checked="${P.latin}" data-a="latin">Tampilkan bacaan Latin</button>`;
 
 /* ---------- Ramadan: only while the pack says so ---------- */
-// The date comes from the pack; the reader can start a day earlier or later. fast = fasting day. night = night number, only from Maghrib until Subuh.
+// The dates come from the calendar the reader follows (kalender in the pack; Kemenag unless another is chosen). fast = fasting day. night = night number, only from Maghrib until Subuh.
 const NIGHT = ['maghrib', 'isya', 'tengah', 'sepertiga'], FASTING = ['ramsahur', 'puasa', 'berbuka'];
 // Imsak already has the margin in it. Never use Subuh here: its extra minute is safe for praying, not for eating.
 const eatingLimit = t => t.imsak + 10 * MIN;
-const starts = () => Date.parse(C.ramadan.awal) / DAY + (P.awal || 0), lastDay = () => C.ramadan.akhir ? (Date.parse(C.ramadan.akhir) - Date.parse(C.ramadan.awal)) / DAY + 1 : 30;
+const calendars = () => C.kalender || [{ id: 'kemenag', nama: 'Kemenag', ...C.ramadan }], cal = () => calendars().find(k => k.id === P.kalender) || calendars()[0];
+const starts = () => Date.parse(cal().awal) / DAY, lastDay = () => cal().akhir ? Date.parse(cal().akhir) / DAY - starts() + 1 : 30; // never longer than 30 days
 // The day this night began. The app's own day changes at the last third of the night, the night itself does not.
 const nightDay = m => NIGHT.includes(m.cur.k) ? m.cur.d : m.day;
 function ramadan(m) {
@@ -53,7 +54,7 @@ function ramadan(m) {
   const over = night > last;
   if (fast < 1 || fast > last || over && now() >= m.times.isya) return null;
   // Day 30 without an announcement may be 1 Syawal: show no fasting items for it.
-  const open = !C.ramadan.akhir, unknown = open && fast === 30, skip = P.skip?.day === m.day ? P.skip : null;
+  const open = !cal().akhir, unknown = open && fast === 30, skip = P.skip?.day === m.day ? P.skip : null;
   return { fast, night, last, over, unknown, wait: open && (night || fast) === 30, skip, fasting: !unknown && !(skip && now() < skip.until) };
 }
 function ramadanItems(m) {
@@ -81,7 +82,7 @@ function nights(r, n, head) {
   return `<div class="ten" role="img" aria-label="${head}Malam yang sudah kamu isi: ${L.filter(lit).join(', ') || 'belum ada'}.">${L.map(k => `<i class="${lit(k) ? 'lit' : ''} ${n === k ? 'tonight' : ''}">${k % 2 ? STAR : ''}${k}</i>`).join('')}</div>`;
 }
 // For the reminder of the phone app. Night 30 only once it is announced: that evening may already be 1 Syawal.
-const nightList = () => !C.ramadan || !C.malam ? [] : C.malam.filter(x => x.n <= (C.ramadan.akhir ? lastDay() : 29)).map(x => ({ d: starts() + x.n - 2, n: x.n, fokus: lc(x.fokus) }));
+const nightList = () => !C.ramadan || !C.malam ? [] : C.malam.filter(x => x.n <= (cal().akhir ? lastDay() : 29)).map(x => ({ d: starts() + x.n - 2, n: x.n, fokus: lc(x.fokus) }));
 function nightCard(m) {
   const r = ramadan(m), d = nightDay(m), n = nightNo(d); if (!r || !C.malam || n < 19 || n > r.last) return '';
   const dark = n >= 21 && now() >= Engine.milestones(city(), d).maghrib, f = tonight(d);
@@ -230,7 +231,7 @@ const views = {
       <h1 class="hide" tabindex="-1">Beranda</h1>
       <button class="where" data-a="city">${I(ICO.pin, 17)}${esc(P.city)}, Indonesia</button>
       <p class="clock" id="clock">${date(t)} · ${hm(t)}</p>
-      ${ram && !ram.over ? `<p class="ram">${ram.unknown ? '' : ram.night >= 21 && ram.night <= ram.last ? `Ramadan · malam ke-${ram.night}` : `Ramadan · hari ke-${ram.fast}`}${ram.wait ? `<span>Menunggu pengumuman 1 Syawal</span>` : C.ramadan.pasti ? '' : `<span>${GUESS}</span>`}</p>` : ''}
+      ${ram && !ram.over ? `<p class="ram">${ram.unknown ? '' : ram.night >= 21 && ram.night <= ram.last ? `Ramadan · malam ke-${ram.night}` : `Ramadan · hari ke-${ram.fast}`}${ram.wait ? `<span>Menunggu pengumuman 1 Syawal</span>` : `<span>${cal().pasti ? `Kalender ${esc(cal().nama)}` : guess()}</span>`}</p>` : ''}
       <div class="count ${hot ? 'urgent' : ''}" id="count"><b>${left(rest)}</b><span>menuju ${NAME[b.k]}</span></div>
       <div class="meter ${hot ? 'hot' : ''}" id="meter" role="img" aria-label="${left(rest)} lagi menuju ${NAME[b.k]}"><div class="bar">${['subuh', 'sepertiga', 'ashar'].includes(a.k) ? '<span class="win"></span>' : ''}<span class="fill" style="width:${gone * 100}%"></span><span class="dot" style="left:${5 + gone * 90}%">${timeIcon(a.k === 'imsak' ? 'sepertiga' : a.k, 20)}</span></div><div class="row"><span>${NAME[a.k]} ${hm(a.t)}</span><span>${b.k === 'batasMakan' ? 'Batas makan' : NAME[b.k]} ${hm(b.t)}</span></div></div>
       <ul class="times" id="times" tabindex="0" aria-label="Jadwal waktu, geser untuk melihat yang lain">${line.map(x => `<li class="${x === m.cur ? 'on' : x.t < m.cur.t ? 'past' : ''}"><span>${timeIcon(x.k)}</span>${NAME[x.k]}<b>${hm(x.t)}</b><em>${x === m.cur ? 'Sekarang' : x === m.next ? 'Berikutnya' : x.t < m.cur.t ? 'Lewat' : ''}</em></li>`).join('')}</ul>
@@ -331,12 +332,15 @@ const at = (m, k) => k === 'malam' ? m.nightStart : k === 'batasMakan' ? eatingL
 const infoCard = (s, m) => { const f = s.info, T = k => at(m, k); return `<section class="card">${f.times ? `<span class="c">Hari ini · ${esc(P.city)}</span><div class="three" style="grid-template-columns:repeat(${f.times.length},1fr)">${f.times.map(([t, k]) => `<div><span class="c">${esc(t)}</span><b>${hm(T(k))}</b></div>`).join('')}</div>` : ''}${f.rows ? `<ul class="rak">${f.rows.map(([t, n]) => `<li><span>${esc(t)}</span><b>${esc(n)}</b></li>`).join('')}</ul>` : ''}${(f.lines || []).map(x => `<p class="s" style="font-size:15px">${esc(x)}</p>`).join('')}${source(s.pill)}</section>`; };
 // After a night: what tomorrow brings. Nothing is said about nights that were missed.
 function besok() { const r = ramadan(M()), n = nightNo(V.qd) + 1, x = tonight(V.qd + 1); return !r ? '' : `<div style="width:100%">${nights(r, n - 1, '')}</div>` + (n > r.last || !x ? '' : `<p class="s">Besok malam: malam ke-${n}${n % 2 ? ', malam ganjil' : ''}${n === 30 ? ', bila Ramadan 30 hari' : ''}.<br>Doanya: ${esc(lc(x.fokus))}.</p>`); }
-// Pengaturan: shown until Ramadan is over.
-const GUESS = 'Perkiraan. Menunggu pengumuman Kemenag.';
+// Pengaturan: which calendar the dates follow. Shown until Ramadan is over in every calendar.
+const guess = () => `Perkiraan. Menunggu pengumuman ${esc(cal().nama)}.`;
 function ramadanCard() {
-  if (!C.ramadan || M().day > starts() + lastDay() - 1) return '';
-  const r = ramadan(M());
-  return `<section class="card"><h3>Ramadan</h3><p class="s">1 Ramadan: ${date(starts() * DAY - city().tz * 3600000)}.${C.ramadan.pasti ? '' : ` ${GUESS}`}</p><span class="c">Awal Ramadanku</span><div class="chips" role="group" aria-label="Awal Ramadanku">${[[0, 'Ikut Kemenag'], [-1, 'Sehari lebih awal'], [1, 'Sehari lebih akhir']].map(([v, t]) => `<button class="chip" data-a="awal" data-v="${v}" aria-pressed="${(P.awal || 0) === v}">${t}</button>`).join('')}</div>${r?.skip ? '<button class="btn quiet" data-a="fast">Tampilkan lagi amalan puasa hari ini</button>' : ''}</section>`;
+  if (!C.ramadan || M().day > Math.max(...calendars().map(k => Date.parse(k.akhir || k.awal) / DAY + (k.akhir ? 0 : 29)))) return '';
+  const r = ramadan(M()), k = cal(), K = calendars(), say = d => date(d * DAY - city().tz * 3600000);
+  return `<section class="card"><h3>Kalender Hijriah</h3><p class="s">Untuk tanggal Ramadan dan Idulfitri. Pilih yang kamu ikuti.</p>
+    ${K.length > 1 ? `<div class="chips" role="group" aria-label="Kalender Hijriah">${K.map((x, i) => `<button class="chip" data-a="kalender" data-v="${esc(x.id)}" aria-pressed="${x === k}">${esc(x.nama)}${i ? '' : ' (bawaan)'}</button>`).join('')}</div>` : ''}
+    <p class="s">1 Ramadan: ${say(starts())}${k.pasti ? '' : ' (perkiraan)'}.<br>1 Syawal: ${k.akhir ? say(starts() + lastDay()) : `menunggu pengumuman ${esc(k.nama)}, paling lambat ${say(starts() + 30)}`}.</p>
+    ${r?.skip ? '<button class="btn quiet" data-a="fast">Tampilkan lagi amalan puasa hari ini</button>' : ''}</section>`;
 }
 const EARLY = 'Jadwal resmi di sini tampak beberapa menit lebih awal dari matahari. Kami memakai waktu yang lebih hati-hati.';
 const cityRows = () => { const q = (V.q || '').trim().toLowerCase(), r = CITIES.filter(c => (c.name + ' ' + c.prov + ' ' + c.seat).toLowerCase().includes(q)); return r.length ? r.map(c => `<li><button data-a="pickcity" data-v="${esc(c.name)}"><span>${esc(c.name)}<br><span class="c">${esc(c.prov)}${c.early ? `<br>${EARLY}` : ''}</span></span>${c.name === P.city ? I(ICO.tick, 18) : ''}</button></li>`).join('') : '<li><div>Tidak ditemukan. Coba nama kabupaten atau kotanya.</div></li>'; };
@@ -416,7 +420,7 @@ const A = {
   begin() { const f = flowKey(V.open), no = closedNow(f); if (no) return sahurOver(no) ? endSahur() : toast(no); P.started = true; if (V.open === 'qadar') P.ql = V.ql || P.ql; go('langkah', { flow: f, idx: 0, count: 0, rep: 1, ilmu: false, qd: isQ(f) ? nightDay(M()) : null }); keep(); },
   resume() { const r = P.resume; go('langkah', { flow: r.flow, open: r.open, prayer: r.prayer, idx: r.idx, count: r.count || 0, rep: 1, home: 'beranda', ilmu: false, qd: r.qd }); },
   nofast() { const m = M(); P.skip = { day: m.day, until: m.times.maghrib }; if (FASTING.includes(P.resume?.flow)) P.resume = null; save(); draw(true); }, fast() { P.skip = null; save(); draw(); },
-  awal(v) { P.awal = +v; save(); draw(); },
+  kalender(v) { P.kalender = v; save(); draw(); },
   next() { if (V.flow === 'ramsahur' && closedNow('ramsahur')) return endSahur();  V.idx === C.flows[V.flow].screens.length - 1 ? finish() : step(V.idx + 1); },
   prev() { if (V.idx) step(V.idx - 1); else { P.resume = null; save(); go('pilih', { level: /l7?$/.test(V.flow) && V.flow !== 'sendiri' ? 'Lengkap' : 'Ringkas' }); } },
   done: finish, repeat() { V.rep++; step(C.flows[V.flow].repeatFrom); }, ilmu() { V.ilmu = true; draw(); },
