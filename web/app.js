@@ -109,7 +109,7 @@ function eidItems(m) {
   if (d > e && d <= e + 28) item('syawal', T(e).maghrib, T(e + 28).maghrib); // 29 days: a longer month would need its own announcement
   return L;
 }
-// On the morning of Id the Prophet prayed nothing else before or after shalat Id: Dhuha stays in Harian, but is not suggested until Dzuhur.
+// On the morning of Id the Prophet prayed nothing else before or after shalat Id: the times stay as they are and Dhuha stays in Harian, but shalat Dhuha is not suggested until Dzuhur.
 const idMorning = m => { const x = eidItems(m).pagiid; return !!x && now() < x.w[1]; };
 // Zakat fitrah is no sunnah and has no hour of its own, and Syawal is not counted: both are a card, not a step of the day.
 const zakatCard = m => { const x = eidItems(m).zakatfitrah; return !x || now() >= x.w[1] ? '' : `<section class="card"><h3>${esc(x.t)}</h3><p class="s">${x.did ? 'Sudah ditunaikan. Semoga Allah menerimanya.' : esc(x.s)}</p>${x.did ? '' : `<button class="btn quiet" data-a="open" data-v="zakatfitrah">Baca panduannya · ± ${C.flows.zakatfitrah.minutes} menit</button>`}<button class="link" style="margin-bottom:-12px" data-a="zakat">${x.did ? 'Belum? Tampilkan lagi' : 'Sudah kutunaikan'}</button></section>`; };
@@ -249,12 +249,11 @@ const views = {
   beranda() {
     const m = M(), t = now(), ram = ramadan(m);
     // Before a fasting day the last third of the night counts down to Imsak, then to the eating limit.
-    const id = idMorning(m), cur = id && m.cur.k === 'dhuha' ? m.line[m.i - 1] : m.cur, nxt = id && m.next.k === 'dhuha' ? m.line[m.i + 2] : m.next;
-    let a = cur, b = nxt; const eat = eatingLimit(m.times);
+    let a = m.cur, b = m.next; const eat = eatingLimit(m.times);
     if (ram?.fasting && !ram.skip && a.k === 'sepertiga' && t < eat) { if (t < m.times.imsak) b = { k: 'imsak', t: m.times.imsak }; else { a = { k: 'imsak', t: m.times.imsak }; b = { k: 'batasMakan', t: eat }; } }
     const span = b.t - a.t, gone = (t - a.t) / span, rest = b.t - t;
     const hot = rest <= 20 * MIN || rest / span <= .2, n = pickNow(m), f = FLOWINFO[n.f], L = harian(m), did = L.filter(x => x.did).length;
-    const s = f.ref && C.flows[f.ref[0]].screens[f.ref[1]], next = L.find(x => x.st === 'later' && !(id && x.id === 'dhuha'));
+    const s = f.ref && C.flows[f.ref[0]].screens[f.ref[1]], next = L.find(x => x.st === 'later' && !(x.id === 'dhuha' && idMorning(m)));
     const tn = n.f === 'qadar' && tonight(nightDay(m));
     const quote = tn ? tn.kutipan : n.f === 'sendiri' ? `“…sesungguhnya Aku dekat. Aku mengabulkan permohonan orang yang berdoa apabila dia berdoa kepada-Ku.”` : n.f === 'pagi' ? '“Siapa membaca Sayyidul Istighfar di siang hari dengan yakin, lalu wafat sebelum sore, ia termasuk penghuni surga.”' : f.q || s.ilmu;
     const p = tn ? tn.kutipanPill : n.f === 'sendiri' ? { type: 'quran', grade: "Qur'an", ref: 'QS. Al-Baqarah 186' } : s.ilmuPill;
@@ -268,7 +267,7 @@ const views = {
       ${ram && !ram.over ? `<p class="ram">${ram.unknown ? '' : ram.night >= 21 && ram.night <= ram.last ? `Ramadan · malam ke-${ram.night}` : `Ramadan · hari ke-${ram.fast}`}${ram.wait ? `<span>Menunggu pengumuman 1 Syawal</span>` : `<span>${cal().pasti ? `Kalender ${esc(cal().nama)}` : guess()}</span>`}</p>` : eidLine(m)}
       <div class="count ${hot ? 'urgent' : ''}" id="count"><b>${left(rest)}</b><span>menuju ${NAME[b.k]}</span></div>
       <div class="meter ${hot ? 'hot' : ''}" id="meter" role="img" aria-label="${left(rest)} lagi menuju ${NAME[b.k]}"><div class="bar">${['subuh', 'sepertiga', 'ashar'].includes(a.k) ? '<span class="win"></span>' : ''}<span class="fill" style="width:${gone * 100}%"></span><span class="dot" style="left:${5 + gone * 90}%">${timeIcon(a.k === 'imsak' ? 'sepertiga' : a.k, 20)}</span></div><div class="row"><span>${NAME[a.k]} ${hm(a.t)}</span><span>${b.k === 'batasMakan' ? 'Batas makan' : NAME[b.k]} ${hm(b.t)}</span></div></div>
-      <ul class="times" id="times" tabindex="0" aria-label="Jadwal waktu, geser untuk melihat yang lain">${line.map(x => `<li class="${x === cur ? 'on' : x.t < cur.t ? 'past' : ''}"><span>${timeIcon(x.k)}</span>${NAME[x.k]}<b>${hm(x.t)}</b><em>${x === cur ? 'Sekarang' : x === nxt ? 'Berikutnya' : x.t < cur.t ? 'Lewat' : ''}</em></li>`).join('')}</ul>
+      <ul class="times" id="times" tabindex="0" aria-label="Jadwal waktu, geser untuk melihat yang lain">${line.map(x => `<li class="${x === m.cur ? 'on' : x.t < m.cur.t ? 'past' : ''}"><span>${timeIcon(x.k)}</span>${NAME[x.k]}<b>${hm(x.t)}</b><em>${x === m.cur ? 'Sekarang' : x === m.next ? 'Berikutnya' : x.t < m.cur.t ? 'Lewat' : ''}</em></li>`).join('')}</ul>
       ${r ? `<button class="strip" data-a="resume"><span><b style="font-weight:500">Lanjutkan ${esc(C.flows[r.flow].name.split(' · ')[0].toLowerCase())}</b><br><span class="s">Langkah ${C.flows[r.flow].screens[r.idx].stepNo} dari ${C.flows[r.flow].screens[r.idx].stepTotal}</span></span>${I(ICO.go)}</button>` : ''}
       <section class="card nowcard"><span class="l" style="font-size:14px"><i class="live"></i>${n.label || `Sekarang · ${n.time || f.time}`}</span><h2>${f.t}</h2><q>${esc(quote)}</q>${source(p, false)}
         <button class="btn" data-a="open" data-v="${n.f}">${f.cta} <i>· ${key === 'qadarpenuh' ? 'sampai Subuh' : `± ${MINUTES[key] || C.flows[key].minutes} menit`}</i> ${I(ICO.go, 17)}</button>
