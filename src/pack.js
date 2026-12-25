@@ -10,7 +10,7 @@ const FLOWS = ['h04r', 'h04l', 'h04l7', 'dhuha', 'pr', 'pl', 'er', 'el', 'tr', '
 const QUOTED = [['pr', 4], ['er', 0], ['h04r', 2], ['dhuha', 0], ['tidur', 0], ['tahajud', 0], ['sahur', 0], ['fajar', 0], ['jumat', 0]];
 const TIMES = ['malam', 'subuh', 'terbit', 'dhuha', 'dhuhaUtama', 'dhuhaEnd', 'dzuhur', 'ashar', 'maghrib', 'isya', 'tengah', 'sepertiga', 'imsak', 'batasMakan'];
 // Ramadan is optional. A pack that has it must have all of it.
-const RAMADAN = ['ramsahur', 'puasa', 'berbuka', 'tuanrumah', 'qadar'], RAMADAN_QUOTED = ['ramsahur', 'berbuka', 'qadar'];
+const RAMADAN = ['ramsahur', 'puasa', 'berbuka', 'tuanrumah', 'qadar'], TEN = ['qadarsedang', 'qadarpenuh', 'qadardzikir', 'itikaf', 'siapqadar'], RAMADAN_QUOTED = ['ramsahur', 'berbuka', 'qadar'];
 
 const filled = v => typeof v === 'string' && v.trim() !== '';
 const obj = v => v && typeof v === 'object' && !Array.isArray(v);
@@ -47,7 +47,8 @@ export function checkPack(p) {
       need(KINDS.includes(s?.kind), `${at}: jenis layar tidak dikenal`);
       need(filled(s?.title), `${at}: judul kosong`);
       need(s?.stepNo >= 1 && s.stepNo <= s.stepTotal, `${at}: nomor langkah salah`);
-      if (s?.kind === 'read') {
+      if (s?.malam) need(p.malam != null, `${at}: isi malam tidak ada`);
+      else if (s?.kind === 'read') {
         need(!!p.texts[s.text], `${at}: bacaan "${s.text}" tidak ada`);
         pill(s.pill, `${at}.pill`);
       }
@@ -71,6 +72,11 @@ export function checkPack(p) {
     need(n === 29 || n === 30, 'ramadan.akhir: harus hari ke-29 atau ke-30');
     need(typeof r?.pasti === 'boolean', 'ramadan.pasti: harus true atau false');
     for (const k of RAMADAN) need(Array.isArray(p.flows[k]?.screens) && p.flows[k].screens.length > 0, `flows.${k}: tidak ada`);
+  }
+  if (p.malam != null) {
+    need(Array.isArray(p.malam) && p.malam.length === 10 && p.malam.every((x, i) => x?.n === 21 + i), 'malam: harus sepuluh, urut dari 21');
+    for (const x of Array.isArray(p.malam) ? p.malam : []) { const at = `malam.${x?.n}`; need(filled(x?.fokus) && filled(x?.kutipan), `${at}: judul atau kutipan kosong`); need(!!p.texts[x?.text], `${at}: bacaan "${x?.text}" tidak ada`); pill(x?.pill, `${at}.pill`); pill(x?.kutipanPill, `${at}.kutipanPill`); need(filled(x?.sheet?.text) && filled(x?.sheet?.book), `${at}: lembar sumber tidak lengkap`); }
+    for (const k of TEN) need(Array.isArray(p.flows[k]?.screens) && p.flows[k].screens.length > 0, `flows.${k}: tidak ada`);
   }
   for (const [k, i] of p.ramadan != null ? [...QUOTED, ...RAMADAN_QUOTED.map(k => [k, 0])] : QUOTED) { const s = p.flows[k]?.screens?.[i]; need(filled(s?.ilmu) && obj(s?.ilmuPill), `flows.${k}[${i}]: kutipan untuk Beranda tidak ada`); }
   for (const k of ['selesai', 'dekat']) { const a = p.ayat?.[k]; need(arabic(a?.ar) && filled(a?.tr) && filled(a?.arti) && filled(a?.ref), `ayat.${k}: tidak lengkap`); }

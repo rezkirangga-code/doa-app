@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import vm from 'node:vm';
 import { checkPack } from '../src/pack.js';
 import { contentStore } from '../src/update.js';
-import { planPagi, FIRST_ID } from '../src/plan.js';
+import { planPagi, planMalam, FIRST_ID } from '../src/plan.js';
 
 import { nearest, moved } from '../src/location.js';
 
@@ -114,6 +114,16 @@ test('iPhone keeps at most 64 waiting notifications: the plan and the trial remi
   for (const city of CITIES) for (let m = 0; m < 12; m++) {
     const plan = planPagi({ engine: Engine, city, now: Date.UTC(2027, m, 1, 12), after: 30 });
     assert.ok(plan.length + 1 <= 64, city.name); assert.equal(new Set(plan.map(x => x.id)).size, plan.length);
+  }
+});
+
+test('last ten nights: before Isya but after Maghrib, or well before Subuh; filled nights skipped; all fits on an iPhone', () => {
+  const first = Date.UTC(2027, 1, 27) / Engine.DAY, nights = Array.from({ length: 10 }, (_, i) => ({ d: first + i, n: 21 + i, fokus: 'x' })), now = Date.UTC(2027, 1, 26);
+  for (const city of CITIES) for (const at of ['isya', 'tarawih']) {
+    const plan = planMalam({ engine: Engine, city, now, nights, at }); assert.equal(plan.length, 10, city.name);
+    for (const x of plan) { const t = Engine.milestones(city, x.d); assert.ok(at === 'isya' ? x.at > t.maghrib && x.at < t.isya : x.at > t.isya && x.at < Engine.milestones(city, x.d + 1).subuh - 4 * 3600000, `${city.name} ${at}`); }
+    const pagi = planPagi({ engine: Engine, city, now, after: 30 }); assert.ok(plan.length + pagi.length + 1 <= 64); assert.equal(new Set([...plan, ...pagi].map(x => x.id)).size, plan.length + pagi.length);
+    assert.deepEqual(planMalam({ engine: Engine, city, now, nights, at, done: { [first + 2]: 1 } }).map(x => x.n), [21, 22, 24, 25, 26, 27, 28, 29, 30]);
   }
 });
 
