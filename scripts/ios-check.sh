@@ -45,6 +45,8 @@ online() {
 }
 
 FAIL=0
+# What the App Store looks for in an upload: privacy manifests, the answer about encryption.
+python3 scripts/ios-toko.py "$APP" "$BUILD/SourcePackages/checkouts" || { echo "FAIL the app is not ready for the App Store"; FAIL=1; }
 for T in "$@"; do
   xcrun simctl uninstall "$SIM" $ID; xcrun simctl location "$SIM" set -7.57,110.82; calm 120
   unset TEST_RUNNER_OFFLINE; cp ios/App/App/public/release.json "$OUT/release.json"

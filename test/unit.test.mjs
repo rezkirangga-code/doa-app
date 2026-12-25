@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import vm from 'node:vm';
@@ -15,8 +15,74 @@ import { nearest, moved } from '../src/location.js';
 const text = readFileSync(new URL('../web/content.json', import.meta.url), 'utf8'), pack = () => JSON.parse(text);
 const sha = async t => createHash('sha256').update(t).digest('hex');
 execFileSync('node', ['scripts/build.mjs', '--fake'], { stdio: 'pipe' });
+execFileSync('node', ['scripts/build.mjs', '--fake', '--release'], { stdio: 'pipe', env: { ...process.env, TEST_CONTACT: 'uji@example.com' } });
 const { Engine, CITIES } = vm.runInThisContext(['adhan.umd.min.js', 'engine.js'].map(f => readFileSync('www-test/' + f, 'utf8')).join('\n;') + '\n;({ Engine, CITIES })');
 
+const all = dir => Object.fromEntries(readdirSync(dir, { withFileTypes: true }).filter(f => f.isFile()).map(f => [f.name, readFileSync(join(dir, f.name), 'utf8')]));
+test('a test build has every test tool, a release build has none', () => {
+  const uji = all('www-test'), rilis = all('www-test-rilis'), has = (www, w) => Object.keys(www).filter(f => www[f].includes(w));
+  assert.deepEqual(Object.keys(rilis), Object.keys(uji));
+  for (const w of ['Versi uji', 'versi uji', 'Coba waktu lain', 'Waktu contoh', 'atatan uji', 'Tulis catatan', 'Simpan catatan', 'Coba, muncul 1 menit lagi', 'Percobaan pengingat', 'Catatan pengingat', 'catatan pengingat', 'kemunculannya', 'remindtest', 'copylog', 'noteSheet', 'savenote', 'data-a="note"', 'data-a="time"', "round('note'"]) {
+    assert.ok(has(uji, w).length, `the test build lost: ${w}`); assert.deepEqual(has(rilis, w), [], `the release still has: ${w}`);
+  }
+  assert.ok(uji['privasi.txt'].includes('catatan kapan pengingat muncul') && !rilis['privasi.txt'].includes('kapan pengingat muncul'));
+  assert.ok(rilis['privasi.txt'].includes('“Laporkan kesalahan” membuka aplikasi email') && !uji['privasi.txt'].includes('Laporkan kesalahan'));
+  for (const www of [uji, rilis]) assert.ok(!/<!--|\{\{/.test(www['privasi.txt'] + www['ketentuan.txt']));
+  assert.ok(rilis['privasi.txt'].includes('mailto:uji@example.com'));
+  // Nothing else may disappear with them: every other action and screen of the app is still there, and the texts are the same.
+  const actions = t => Object.keys(new Function('s', `with (s) { return (${/const A = (\{[^]*?\n\});\n/.exec(t)[1]}); }`)(new Proxy({}, { has: () => true, get: (_, k) => k === Symbol.unscopables ? undefined : () => {} })));
+  const a = actions(uji['app.js']), b = actions(rilis['app.js']); assert.ok(a.length > 40);
+  assert.deepEqual(a.filter(x => !b.includes(x)), ['time', 'note', 'cat', 'savenote', 'delnote', 'copy']); assert.deepEqual(b.filter(x => !a.includes(x)), ['report']);
+  const names = t => [...t.matchAll(/^(?:async )?(?:function |const |let )(\w+)/gm)].map(x => x[1]); assert.ok(names(uji['app.js']).length > 60);
+  assert.deepEqual(names(uji['app.js']).filter(x => !names(rilis['app.js']).includes(x)), ['CATS', 'noteSheet']);
+  const plain = t => t.replaceAll('<a href="mailto:uji@example.com">uji@example.com</a>', '<mark>[email kontak, diisi sebelum rilis]</mark>');
+  for (const f of ['content.json', 'engine.js', 'app.css', 'native.css', 'icons.js', 'fonts.css', 'ketentuan.txt']) assert.equal(plain(rilis[f]), uji[f], f);
+  assert.equal(JSON.parse(rilis['config.json']).release, true); assert.equal(JSON.parse(uji['config.json']).release, undefined);
+});
+test('a release build stops without a contact address, a test build goes on', () => {
+  // In a copy, so the real settings and the real www/ stay as they are.
+  const dir = mkdtempSync(join(tmpdir(), 'rilis-')); for (const d of ['web', 'src', 'scripts', 'legal', 'public', 'test', 'package.json', 'app.config.json']) cpSync(d, join(dir, d), { recursive: true }); symlinkSync(join(process.cwd(), 'node_modules'), join(dir, 'node_modules'));
+  const cfg = JSON.parse(readFileSync('app.config.json', 'utf8')), run = (contact, args = ['--release'], env = {}) => {
+    writeFileSync(join(dir, 'app.config.json'), JSON.stringify({ ...cfg, contact }));
+    const r = spawnSync('node', ['scripts/build.mjs', ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, TEST_CONTACT: '', ...env } }); return { code: r.status, out: r.stdout + r.stderr };
+  };
+  for (const c of ['', ' ', 'belum ada', 'nama@', undefined]) { const r = run(c); assert.equal(r.code, 1, c); assert.match(r.out, /"contact" di app\.config\.json belum diisi/); assert.ok(!existsSync(join(dir, 'www'))); }
+  assert.equal(run('', ['--release'], { TEST_CONTACT: 'uji@example.com' }).code, 1, 'the address of the tests must never reach a real release');
+  assert.equal(run('', []).code, 0); assert.ok(readFileSync(join(dir, 'www/app.js'), 'utf8').includes('Versi uji'));
+  assert.equal(run('uji@example.com').code, 0); const www = all(join(dir, 'www')); assert.ok(!www['app.js'].includes('Versi uji') && www['native.js'].includes('uji@example.com'));
+  assert.ok(!readFileSync(join(dir, 'public/privasi.html'), 'utf8').includes('atatan uji'));
+});
+test('App Store: the privacy manifest and the answer about encryption are in the project, and still true', () => {
+  const ios = f => readFileSync('ios/App/' + f, 'utf8'), manifest = ios('App/PrivacyInfo.xcprivacy'), project = ios('App.xcodeproj/project.pbxproj');
+  assert.match(manifest, /<key>NSPrivacyTracking<\/key>\s*<false\/>/); assert.match(manifest, /<key>NSPrivacyCollectedDataTypes<\/key>\s*<array\/>/);
+  assert.deepEqual([...manifest.matchAll(/<string>(.*?)<\/string>/g)].map(x => x[1]), ['NSPrivacyAccessedAPICategoryUserDefaults', 'CA92.1']);
+  const id = /(\w{24}) \/\* PrivacyInfo\.xcprivacy in Resources \*\/ = /.exec(project)[1], resources = /504EC3021FED79650016851F \/\* Resources \*\/ = \{[^}]*\}/.exec(project)[0]; assert.ok(resources.includes(id));
+  assert.match(ios('App/Info.plist'), /<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/);
+  // The functions Apple wants a reason for, and encryption other than the system's HTTPS and a checksum: in our own code and in every plugin that goes into the app.
+  const files = (dir, ok) => readdirSync(dir, { withFileTypes: true, recursive: true }).filter(f => f.isFile() && ok.test(f.name) && !/\/[Tt]ests?\b|\/androidTest\b|\w+Tests\b/.test(f.parentPath)).map(f => [join(f.parentPath, f.name), readFileSync(join(f.parentPath, f.name), 'utf8')]);
+  const REASON = { UserDefaults: /UserDefaults/, boot: /systemUptime|mach_absolute_time/, files: /creationDate|modificationDate|contentModificationDate|NSFileCreationDate|NSFileModificationDate|\b[fl]?stat(at)?\(|getattrlist/, disk: /volumeAvailableCapacity|systemFreeSize|systemSize|statv?fs/, keyboard: /activeInputModes/ };
+  const CRYPTO = /CCCrypt|CCHmac|CryptoKit|SecKey|SecEncrypt|javax\.crypto|java\.security\.(Key|Signature)|subtle\.(encrypt|decrypt|sign|verify|importKey|deriveKey|deriveBits|generateKey|wrapKey)|crypto-js|libsodium|openssl/i;
+  const uses = src => Object.keys(REASON).filter(k => src.some(([, t]) => REASON[k].test(t)));
+  const own = files('ios/App/App', /\.swift$/); assert.deepEqual(uses(own), ['UserDefaults']);
+  const parts = Object.keys(JSON.parse(readFileSync('package.json', 'utf8')).dependencies), code = [...files('src', /\.js$/), ...files('web', /\.(js|html)$/), ...own, ...files('android/app/src/main', /\.java$/)];
+  for (const p of parts) {
+    const src = files('node_modules/' + p, /\.(swift|m|mm|h|java|kt)$/), has = files('node_modules/' + p, /\.xcprivacy$/).length; code.push(...src);
+    if (/\/(android|core)$/.test(p)) continue;
+    assert.ok(src.some(([f]) => f.endsWith('.swift')), p); if (p === '@capacitor/ios') assert.ok(has >= 2, 'Capacitor and Cordova bring their own manifest'); else if (uses(src.filter(([f]) => !/\.(java|kt)$/.test(f))).length) assert.ok(has, `${p} needs a manifest`);
+  }
+  assert.ok(code.length > 100); assert.deepEqual(code.filter(([, t]) => CRYPTO.test(t)).map(x => x[0]), []);
+});
+
+test('App Store: the check on the built iPhone app finds what is missing', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'app-')), app = join(dir, 'App.app'), src = join(dir, 'paket'), manifest = readFileSync('ios/App/App/PrivacyInfo.xcprivacy', 'utf8'), info = readFileSync('ios/App/App/Info.plist', 'utf8');
+  const good = () => { for (const f of ['Capacitor', 'Cordova']) { mkdirSync(join(app, `Frameworks/${f}.framework`), { recursive: true }); writeFileSync(join(app, `Frameworks/${f}.framework/PrivacyInfo.xcprivacy`), manifest); }
+    writeFileSync(join(app, 'PrivacyInfo.xcprivacy'), manifest); writeFileSync(join(app, 'Info.plist'), info); mkdirSync(join(src, 'lokasi'), { recursive: true }); writeFileSync(join(src, 'lokasi/a.swift'), 'let x = 1'); };
+  const run = () => spawnSync('python3', ['scripts/ios-toko.py', app, src], { encoding: 'utf8' });
+  good(); assert.equal(run().status, 0, run().stdout);
+  const wrong = { 'manifest is inside': () => rmSync(join(app, 'PrivacyInfo.xcprivacy')), 'the same as in the project': () => writeFileSync(join(app, 'PrivacyInfo.xcprivacy'), manifest.replace('<false/>', '<true/>')), 'CA92.1': () => writeFileSync(join(app, 'PrivacyInfo.xcprivacy'), manifest.replace('CA92.1', '1C8F.1')),
+    'answer about encryption': () => writeFileSync(join(app, 'Info.plist'), info.replace('ITSAppUsesNonExemptEncryption', 'X')), 'Cordova brings': () => rmSync(join(app, 'Frameworks/Cordova.framework/PrivacyInfo.xcprivacy')), 'needs a manifest for UserDefaults': () => writeFileSync(join(src, 'lokasi/a.swift'), 'UserDefaults.standard') };
+  for (const [say, f] of Object.entries(wrong)) { good(); f(); const r = run(); assert.equal(r.status, 1, say); assert.ok(r.stdout.split('\n').some(l => l.startsWith('error:') && l.includes(say)), say + '\n' + r.stdout + r.stderr); }
+});
 test('the current texts pass the check', () => assert.deepEqual(checkPack(pack()), []));
 test('a pack with something missing is refused', () => {
   const cases = [p => { p.texts['ayat-kursi'].ar = ' '; }, p => { p.texts.tasbih.tr = ''; }, p => { p.texts.tahmid.arti = ''; }, p => { p.flows.pr.screens.find(s => s.pill).pill.ref = ''; }, p => { p.flows.pr.screens.find(s => s.pill).pill.grade = ''; }, p => { delete p.texts.istighfar; }, p => { delete p.flows.tidur; }, p => { delete p.flows.iqamah; }, p => { p.flows.fajar.screens[0].pill.ref = ''; }, p => { p.flows.tahajud.screens[0].info.times = [['Mulai', 'siang']]; }, p => { p.format = 2; }, p => { p.version = 'baru'; }, p => { p.flows.pr.screens[4].ilmu = ''; }];

@@ -23,7 +23,13 @@ Roll back: Actions > "Terbitkan isi doa" > Run workflow > write the older versio
 - `legal/` holds the privacy page and terms. App name, developer and contact email come from `app.config.json`. They are shown inside Pengaturan and published as `privasi.html` and `ketentuan.html` on GitHub Pages; Play Store needs the first address.
 
 ## Commands
-`npm ci` · `npm test` · `python3 test/walk.py` (browser walk) · `python3 test/tap.py` (a redraw never swallows a tap) · `python3 test/ramadan.py` (Ramadan, hour by hour) · `python3 test/idulfitri.py` (every calendar from 7 Feb to 13 March, about two minutes) · `npm run sync` (build + copy into android/) · `npm run sync:ios` (the same for ios/)
+`npm ci` · `npm test` · `python3 test/walk.py` (browser walk) · `python3 test/tap.py` (a redraw never swallows a tap) · `python3 test/ramadan.py` (Ramadan, hour by hour) · `python3 test/idulfitri.py` (every calendar from 7 Feb to 13 March, about two minutes) · `python3 test/rilis.py` (the store version, and someone abroad) · `npm run sync` (build + copy into android/) · `npm run sync:ios` (the same for ios/)
+
+## Version for the stores
+- `npm run sync:rilis` builds without the test tools ("Versi uji", "Coba waktu lain", "Catatan uji", the trial reminder, the log of reminders). It stops while `contact` in `app.config.json` is empty. Android refuses to build a release from anything else.
+- In that version "Laporkan kesalahan" opens an email to `contact`, and the privacy page has its own words: `<!--uji-->` and `<!--rilis-->` in `legal/privasi.html`.
+- The page on GitHub Pages still describes the test app. Before the first release, change `node scripts/pages.mjs` in `content.yml` to `node scripts/pages.mjs --release`.
+- iPhone: `PrivacyInfo.xcprivacy` and the answer about encryption are in the project. `scripts/ios-toko.py` checks that they are inside the built app; `npm test` stops when a new plugin needs a manifest or brings encryption.
 
 ## iPhone
 - Actions > "Aplikasi iPhone (simulator)" builds without signing and uses the app like a person would, in three parts at the same time. Download `iphone-…` from the finished run for the pictures. The tests are in `ios/App/AppUITests/`, started by `scripts/ios-check.sh`.

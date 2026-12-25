@@ -1,5 +1,6 @@
 // Everything the phone app adds to the web test app: content updates, the reminder, the back button.
 // The web files in web/ stay as they are; scripts/build.mjs connects them to this file.
+// RELEASE and CONTACT are filled in by the build. A release has no trial reminder and keeps no log of reminders.
 import { Capacitor, registerPlugin, SystemBars } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { LocalNotifications as LN } from '@capacitor/local-notifications';
@@ -56,7 +57,7 @@ function reschedule(force) {
     const wn = wantedNight(), nights = wn ? planMalam({ engine: Engine, city: app.city(), now, nights: app.nights(), at: wn.at, done: P.qadar }) : [];
     const old = ((await quiet(LN.getPending()))?.notifications || []).filter(n => n.id >= FIRST_ID).map(n => ({ id: n.id }));
     if (old.length) await quiet(LN.cancel({ notifications: old }));
-    for (const [id, at] of Object.entries(log.plan)) if (at > now || at < now - 14 * Engine.DAY) { delete log.plan[id]; delete log.arrived[id]; }
+    for (const [id, at] of Object.entries(log.plan)) if (at > now || at < now - (RELEASE ? 0 : 14 * Engine.DAY)) { delete log.plan[id]; delete log.arrived[id]; }
     if (plan.length + nights.length && await allowed()) {
       try {
         await LN.schedule({ notifications: plan.map(x => note(x.id, x.at, 'Waktunya dzikir pagi', `Sampai matahari terbit pukul ${app.hm(x.terbit)}. Pelan saja, sebisanya.`)).concat(nights.map(x => note(x.id, x.at, `Malam ke-${x.n}${x.n % 2 ? ' · malam ganjil' : ''}`, `Doa malam ini: ${x.fokus}.`, 'malam'))) });
@@ -75,11 +76,13 @@ async function ask() {
 }
 // The phone tells us when a reminder really appeared; keep that next to the planned time.
 async function collect() {
+  if (RELEASE) return;
   const got = (await quiet(ReminderLog.arrivals()))?.items || [], log = readLog();
   got.forEach(x => { if (log.plan[x.id] && !log.arrived[x.id]) log.arrived[x.id] = x.at; });
   writeLog(log);
 }
 function rows() {
+  if (RELEASE) return [];
   const log = readLog(), now = Date.now();
   return Object.entries(log.plan).filter(([, at]) => at <= now).sort((a, b) => b[1] - a[1]).map(([id, at]) => {
     const got = log.arrived[id], late = got && Math.max(0, Math.round((got - at) / MIN));
@@ -100,7 +103,7 @@ async function here(ask) {
 const button = (a, v, text, soft) => `<button class="btn${soft ? ' quiet' : ''}" data-a="${a}" data-v="${esc(v)}">${esc(text)}</button>`;
 const line = t => `<p class="s" style="font-size:15px">${esc(t)}</p>`;
 const about = n => n.far ? line(`Jaraknya sekitar ${Math.round(n.km)} km darimu, jadi waktunya bisa berbeda beberapa menit. Kalau kamu di luar Indonesia, jangan pakai jadwal ini.`) : '';
-function offer(n) { app.sheet('Kota terdekat', line('Kalau tempatmu di dekat perbatasan, pilih yang sesuai alamatmu.') + about(n) + [n.city, ...n.others].map((c, i) => button('usecity', c.name, i ? c.name : `${c.name}, ${c.prov}`, i > 0)).join('') + button('close', '', 'Pilih dari daftar', true)); }
+function offer(n) { app.sheet('Kota terdekat', line('Kalau tempatmu di dekat perbatasan, pilih yang sesuai alamatmu.') + about(n) + [n.city, ...n.others].map((c, i) => button('usecity', c.name, i ? c.name : `${c.name}, ${c.prov}`, i > 0)).join('') + button('citylist', '', 'Pilih dari daftar', true)); }
 // After a trip. Without a position (flight mode, location off) the last city simply stays.
 async function checkMoved() {
   if (!P.auto || !P.onboarded || Date.now() - located < HOUR / 2) return;
@@ -136,14 +139,34 @@ function settings(version) {
       ${permission === 'granted' ? `<p class="s">${next ? `Berikutnya ${app.dayName(next)}, sekitar pukul ${app.hm(next)}. ` : ''}${IOS ? 'Kalau mode Fokus atau Jangan Ganggu menyala, pengingat masuk tanpa suara.' : 'Bisa terlambat beberapa menit, tergantung pengaturan baterai ponselmu.'}</p>` : `<p class="note" style="margin:0">Izin notifikasi belum aktif, jadi pengingat belum bisa muncul. Aktifkan lewat ${SETTINGS}.</p>`}
       <p class="s">${IOS ? 'Kalau pengingat tidak muncul, buka pengaturan iPhone, ketuk Notifikasi, lalu nyalakan izinnya.' : 'Kalau pengingat tidak muncul, buka info aplikasi. Di Xiaomi, Oppo, atau Vivo, izinkan mulai otomatis dan lepaskan batas baterai.'}</p>
       <button class="btn quiet" data-a="appinfo" data-v="notifikasi">Buka ${SETTINGS}</button>
-      <button class="btn quiet" data-a="remindtest">Coba, muncul 1 menit lagi</button>` : '<p class="s">Satu pengingat lembut setiap pagi. Tidak muncul kalau dzikir pagi hari itu sudah selesai.</p>'}
+      ${RELEASE ? '' : '<button class="btn quiet" data-a="remindtest">Coba, muncul 1 menit lagi</button>'}` : '<p class="s">Satu pengingat lembut setiap pagi. Tidak muncul kalau dzikir pagi hari itu sudah selesai.</p>'}
     ${nightSettings()}
-    ${r.length ? `<h3>Catatan pengingat</h3><ul class="col">${r.map(x => `<li class="s">${esc(x)}</li>`).join('')}</ul><button class="link" data-a="copylog">Kirim catatan pengingat</button>` : ''}</section>
+    ${!RELEASE && r.length ? `<h3>Catatan pengingat</h3><ul class="col">${r.map(x => `<li class="s">${esc(x)}</li>`).join('')}</ul><button class="link" data-a="copylog">Kirim catatan pengingat</button>` : ''}</section>
     <section class="card"><h3>Isi doa</h3><p class="s">Perbaikan teks bisa masuk tanpa memasang ulang aplikasi. Isi sekarang versi ${esc(version)}.</p><button class="btn quiet" data-a="checkcontent">Periksa pembaruan isi</button>${status ? `<p class="s" role="status">${esc(status)}</p>` : ''}</section>
     <ul class="card list"><li><button data-a="legal" data-v="privasi"><span>Kebijakan privasi</span></button></li><li><button data-a="legal" data-v="ketentuan"><span>Ketentuan penggunaan</span></button></li></ul>`;
 }
-const logText = () => { const r = rows(); return r.length ? `\nCatatan pengingat (${/\(([^)]*)\)/.exec(navigator.userAgent)?.[1] || 'perangkat tidak diketahui'})\n${r.map(x => `- ${x}`).join('\n')}` : ''; };
+const logText = () => { const r = rows(); return !RELEASE && r.length ? `\nCatatan pengingat (${/\(([^)]*)\)/.exec(navigator.userAgent)?.[1] || 'perangkat tidak diketahui'})\n${r.map(x => `- ${x}`).join('\n')}` : ''; };
+// "Laporkan kesalahan" in a release: the phone's own email app, already filled in. Nothing is sent by itself.
+function report(about, version) {
+  const text = [`Bacaan: ${about}`, `Isi versi: ${version}`, '', 'Yang keliru:', ''].join('\r\n');
+  location.href = `mailto:${CONTACT}?subject=${encodeURIComponent(`Laporan kesalahan: ${about}`)}&body=${encodeURIComponent(text)}`;
+  // Still here after a moment: this phone has no email app that answers. Then at least show the address.
+  setTimeout(() => { if (document.hasFocus()) app.sheet('Email belum terbuka', line(`Kirim laporanmu ke ${CONTACT}. Tulis nama bacaannya dan “isi versi ${version}”.`) + button('close', '', 'Tutup')); }, 2500);
+}
+// Only in test builds.
+const testActions = {
+  async remindtest() {
+    if (!await ask()) return app.redraw();
+    const at = Date.now() + MIN, log = readLog();
+    await quiet(ReminderLog.forget({ id: TEST_ID }));
+    if (!await quiet(LN.schedule({ notifications: [note(TEST_ID, at, 'Percobaan pengingat', 'Kalau ini muncul, pengingatnya bekerja.')] }))) return app.toast('Percobaan belum bisa dijadwalkan');
+    log.plan[TEST_ID] = at; delete log.arrived[TEST_ID]; writeLog(log);
+    app.toast('Tutup aplikasi dan tunggu sekitar 1 menit');
+  },
+  async copylog() { if (await share(logText().trim())) return; try { await navigator.clipboard.writeText(logText().trim()); app.toast('Tersalin. Tempel di WhatsApp.'); } catch { app.toast('Belum bisa disalin'); } }
+};
 const actions = {
+  ...(RELEASE ? {} : testActions),
   async remind() {
     if (wanted()) P.remind.on = false;
     else { P.remind = { after: P.remind?.after || 30, on: true }; await ask(); }
@@ -158,24 +181,20 @@ const actions = {
   },
   async remindnightat(v) { P.remindNight.at = v; app.save(); await reschedule(true); app.redraw(); },
   async remindafter(v) { P.remind.after = +v; app.save(); await reschedule(true); app.redraw(); },
-  async remindtest() {
-    if (!await ask()) return app.redraw();
-    const at = Date.now() + MIN, log = readLog();
-    await quiet(ReminderLog.forget({ id: TEST_ID }));
-    if (!await quiet(LN.schedule({ notifications: [note(TEST_ID, at, 'Percobaan pengingat', 'Kalau ini muncul, pengingatnya bekerja.')] }))) return app.toast('Percobaan belum bisa dijadwalkan');
-    log.plan[TEST_ID] = at; delete log.arrived[TEST_ID]; writeLog(log);
-    app.toast('Tutup aplikasi dan tunggu sekitar 1 menit');
-  },
   appinfo: v => quiet(ReminderLog.openAppInfo(v === 'notifikasi' ? { page: v } : {})),
-  async copylog() { if (await share(logText().trim())) return; try { await navigator.clipboard.writeText(logText().trim()); app.toast('Tersalin. Tempel di WhatsApp.'); } catch { app.toast('Belum bisa disalin'); } },
   checkcontent: () => update(true),
   async locate() {
     app.toast('Mencari kotamu…');
-    const h = await here(true); located = Date.now();
-    if (h.denied) return app.sheet('Tidak apa-apa, pilih kotamu saja', line(`Izin lokasi belum diberikan. Pilih kota dari daftar, atau nyalakan izinnya nanti di ${SETTINGS}.`) + button('close', '', 'Pilih kota sendiri') + button('appinfo', '', `Buka ${SETTINGS}`, true));
-    if (h.lat == null) return app.sheet('Lokasi belum terbaca', line('Periksa apakah lokasi ponselmu menyala, lalu coba lagi. Kamu juga bisa memilih kota dari daftar.') + button('close', '', 'Pilih kota sendiri'));
+    const h = await here(true); located = Date.now(); document.querySelector('.toast')?.remove(); // or it would cover the answer
+    if (h.denied) return app.sheet('Tidak apa-apa, pilih kotamu saja', line(`Izin lokasi belum diberikan. Pilih kota dari daftar, atau nyalakan izinnya nanti di ${SETTINGS}.`) + button('citylist', '', 'Pilih kota sendiri') + button('appinfo', '', `Buka ${SETTINGS}`, true));
+    if (h.lat == null) return app.sheet('Lokasi belum terbaca', line('Periksa apakah lokasi ponselmu menyala, lalu coba lagi. Kamu juga bisa memilih kota dari daftar.') + button('citylist', '', 'Pilih kota sendiri'));
     const n = nearest(CITIES, h, zone());
-    n ? offer(n) : app.sheet('Kotamu belum ada di daftar', line('Saat ini baru tersedia kota di Indonesia, sesuai zona waktu ponselmu. Pilih kota sendiri dari daftar.') + button('close', '', 'Pilih kota sendiri'));
+    n ? offer(n) : app.sheet('Kotamu belum ada di daftar', line('Saat ini baru tersedia kota di Indonesia, sesuai zona waktu ponselmu. Pilih kota sendiri dari daftar.') + button('citylist', '', 'Pilih kota sendiri'));
+  },
+  // On a small phone the explanation and the location button leave room for one city only: put the search box and the list on top.
+  citylist() {
+    app.close(); const box = document.getElementById('cari'); if (!box) return;
+    scrollTo(0, scrollY + box.getBoundingClientRect().top - 12 - (parseFloat(getComputedStyle(document.body, '::before').height) || 0));
   },
   usecity(v) { P.auto = true; P.notCity = null; app.useCity(v); },
   keepcity(v) { P.notCity = v; app.save(); app.close(); },
@@ -209,7 +228,7 @@ quiet(App.addListener('resume', () => { if (app) awake(); }));
 new MutationObserver(bars).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sky'] });
 
 window.Native = {
-  content, settings, nightOffer, logText, share, actions,
+  content, settings, nightOffer, logText, share, actions, ...(RELEASE && { report }),
   locateButton: '<button class="btn quiet" data-a="locate">Pakai lokasi saya</button><p class="c" style="margin-top:-8px">Hanya lokasi perkiraan, dipakai di ponselmu untuk mencari kota terdekat.</p>',
   attach(api) { app = api; P = api.prefs(); awake(); if (pendingOpen) { const open = pendingOpen; pendingOpen = false; openFrom({ notification: { extra: { open } } }); } },
   changed(prefs) { P = prefs; if (app) { clearTimeout(timer); timer = setTimeout(() => reschedule(), 600); } },
