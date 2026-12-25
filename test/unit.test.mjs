@@ -28,6 +28,13 @@ test('a test build has every test tool, a release build has none', () => {
   assert.ok(uji['privasi.txt'].includes('catatan kapan pengingat muncul') && !rilis['privasi.txt'].includes('kapan pengingat muncul'));
   assert.ok(rilis['privasi.txt'].includes('“Laporkan kesalahan” membuka aplikasi email') && !uji['privasi.txt'].includes('Laporkan kesalahan'));
   for (const www of [uji, rilis]) assert.ok(!/<!--|\{\{/.test(www['privasi.txt'] + www['ketentuan.txt']));
+  // What the umrah part keeps on the phone, and whose words are said between the green lights: the owner's own sentences.
+  for (const www of [uji, rilis]) {
+    assert.ok(www['privasi.txt'].includes('<li>Jika kamu menyalakan “Aku akan umrah”: titipan doa (nama dan isinya), doa yang kamu tulis, serta hitungan putaran dan lintasan beserta waktunya. Semuanya hanya di ponsel ini, sampai kamu menghapusnya.</li>'));
+    assert.ok(www['privasi.txt'].includes('<p>Di luar bagian umrah, doa dan hajat yang kamu sampaikan sendiri tidak pernah diminta untuk ditulis dan tidak disimpan.'));
+    assert.ok(www['ketentuan.txt'].includes("Doa di antara lampu hijau saat sai juga berasal dari sahabat, Ibnu Mas'ud, bukan sabda Nabi ﷺ, dan diberi label yang sama."));
+    assert.ok(www['app.js'].includes('dan amalan sahabat di Idulfitri dan sai.'));
+  }
   assert.ok(rilis['privasi.txt'].includes('mailto:uji@example.com'));
   // Nothing else may disappear with them: every other action and screen of the app is still there, and the texts are the same.
   const actions = t => Object.keys(new Function('s', `with (s) { return (${/const A = (\{[^]*?\n\});\n/.exec(t)[1]}); }`)(new Proxy({}, { has: () => true, get: (_, k) => k === Symbol.unscopables ? undefined : () => {} })));
