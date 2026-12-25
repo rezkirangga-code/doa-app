@@ -19,6 +19,22 @@ const obj = v => v && typeof v === 'object' && !Array.isArray(v);
 const dayOf = v => { const t = /^\d{4}-\d{2}-\d{2}$/.test(v) ? Date.parse(v) : NaN; return !isNaN(t) && new Date(t).toISOString().slice(0, 10) === v ? t / 86400000 : NaN; };
 const arabic = v => filled(v) && /[\u0621-\u064A]/.test(v);
 
+// The recitations of the umrah page (web/umrah-isi.json). Checked by the build only: they come with the app, not over the air.
+export function checkUmrah(d) {
+  const bad = [], need = (ok, msg) => { if (!ok) bad.push('umrah: ' + msg); };
+  if (!obj(d) || !Array.isArray(d.putaran) || !Array.isArray(d.lintasan) || !obj(d.texts) || !obj(d.hadis) || !Array.isArray(d.themes)) return ['umrah: bukan isi umrah'];
+  const pill = (p, at) => { need(['quran', 'sahih', 'hasan', 'atsar'].includes(p?.t), `${at}: derajat tidak dikenal`); need(filled(p?.ref), `${at}: rujukan kosong`); };
+  const recite = (x, at) => { need(arabic(x?.ar), `${at}: teks Arab kosong`); need(filled(x?.tr), `${at}: Latin kosong`); need(filled(x?.arti), `${at}: arti kosong`); pill(x?.pill, at); };
+  need(d.putaran.length === 7 && d.lintasan.length === 7, 'harus tujuh putaran dan tujuh lintasan');
+  for (const k of ['putaran', 'lintasan']) d[k].forEach((x, i) => { recite(x, `${k} ${i + 1}`); need(filled(x?.n) && /^\d+(–\d+)?$/.test(x?.hal), `${k} ${i + 1}: nama atau halaman kosong`); });
+  recite(d.hijau, 'hijau'); need(filled(d.hijau?.asal), 'hijau: asal kosong');
+  for (const k of ['talbiyah', 'masuk', 'maqam', 'safa1', 'safa2', 'bukit', 'rabbana', 'takbir', 'baqi', 'keluar']) need(!!d.texts[k], `texts.${k}: tidak ada`);
+  for (const [k, x] of Object.entries(d.texts)) recite(x, `texts.${k}`);
+  for (const [k, x] of Object.entries(d.hadis)) { need(filled(x?.arti), `hadis.${k}: arti kosong`); pill(x?.pill, `hadis.${k}`); }
+  for (const t of d.themes) { need(filled(t?.id) && filled(t.n) && filled(t.contoh), `themes.${t?.id}: tidak lengkap`); need(!t?.x || !!d.texts[t.x], `themes.${t?.id}: bacaan "${t?.x}" tidak ada`); }
+  return bad;
+}
+
 export function checkPack(p) {
   const bad = [], need = (ok, msg) => { if (!ok) bad.push(msg); };
   if (!obj(p)) return ['bukan paket isi'];

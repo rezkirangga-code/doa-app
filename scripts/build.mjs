@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync, copyFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkPack } from '../src/pack.js';
+import { checkPack, checkUmrah } from '../src/pack.js';
 import { LEGAL, legal, writePages, CONTACT, APPNAME } from './pages.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,7 +41,7 @@ const withoutTools = t => cut(t, [
 ]);
 
 rmSync(out, { recursive: true, force: true }); mkdirSync(join(out, 'fonts'), { recursive: true });
-for (const f of ['app.css', 'engine.js', 'LISENSI-wilayah.txt', 'icons.js', 'adhan.umd.min.js', 'content.json']) cpSync(join(root, 'web', f), join(out, f));
+for (const f of ['app.css', 'engine.js', 'LISENSI-wilayah.txt', 'icons.js', 'adhan.umd.min.js', 'content.json', 'umrah-simpan.js', 'umrah-gambar.js', 'umrah.js', 'umrah.css', 'umrah-isi.json']) cpSync(join(root, 'web', f), join(out, f));
 
 const app = hook('app.js', read('web/app.js'), [
   [`localStorage.setItem(KEY, JSON.stringify(P)); } catch {} };`, `localStorage.setItem(KEY, JSON.stringify(P)); } catch {} Native.changed(P); };`],
@@ -86,24 +86,37 @@ write('index.html', hook('index.html', read('web/index.html'), [
 ]));
 writeFileSync(join(out, 'native.css'), read('src/native.css'));
 
+// The umrah page: its own files and its own small phone layer.
+write('umrah.html', hook('umrah.html', read('web/umrah.html'), [
+  [/<link rel="stylesheet" href="https:\/\/fonts[^>]*>/.exec(read('web/umrah.html'))[0], '<link rel="stylesheet" href="fonts.css">\n<link rel="stylesheet" href="umrah-fonts.css">'],
+  ['<script src="umrah.js"></script>', '<script src="umrah-native.js"></script>\n<script src="umrah.js"></script>']
+]));
+
 if (!(fake && release)) writePages();
 for (const n of LEGAL) write(n + '.txt', legal(n));
 
 // Fonts inside the app: same families as the test app, Latin and Arabic parts only.
-let css = '';
-for (const [pkg, file, family] of [['@fontsource/amiri', '400', 'Amiri'], ['@fontsource/source-sans-3', '400', 'Source Sans 3'], ['@fontsource/source-sans-3', '500', 'Source Sans 3'], ['@fontsource-variable/literata', 'opsz', 'Literata'], ['@fontsource-variable/literata', 'opsz-italic', 'Literata'], ['@fontsource-variable/newsreader', 'opsz', 'Newsreader']]) {
-  const dir = join(root, 'node_modules', pkg);
-  for (const [face] of readFileSync(join(dir, file + '.css'), 'utf8').matchAll(/@font-face\s*{[^}]*}/g)) {
-    const woff = /url\(\.\/files\/([^)]+\.woff2)\)/.exec(face)?.[1];
-    if (!woff || !/-(latin|latin-ext|arabic)-(400|500|opsz)/.test(woff)) continue;
-    copyFileSync(join(dir, 'files', woff), join(out, 'fonts', woff));
-    css += face.replace(/font-family:[^;]+/, `font-family: '${family}'`).replace(/src:[^;]+/, `src: url(fonts/${woff}) format('woff2')`).replace('font-display: swap', 'font-display: block') + '\n';
+const faces = list => {
+  let css = '';
+  for (const [pkg, file, family] of list) {
+    const dir = join(root, 'node_modules', pkg);
+    for (const [face] of readFileSync(join(dir, file + '.css'), 'utf8').matchAll(/@font-face\s*{[^}]*}/g)) {
+      const woff = /url\(\.\/files\/([^)]+\.woff2)\)/.exec(face)?.[1];
+      if (!woff || !/-(latin|latin-ext|arabic)-(400|500|600|opsz)/.test(woff)) continue;
+      copyFileSync(join(dir, 'files', woff), join(out, 'fonts', woff));
+      css += face.replace(/font-family:[^;]+/, `font-family: '${family}'`).replace(/src:[^;]+/, `src: url(fonts/${woff}) format('woff2')`).replace('font-display: swap', 'font-display: block') + '\n';
+    }
   }
-}
-write('fonts.css', css);
+  return css;
+};
+write('fonts.css', faces([['@fontsource/amiri', '400', 'Amiri'], ['@fontsource/source-sans-3', '400', 'Source Sans 3'], ['@fontsource/source-sans-3', '500', 'Source Sans 3'], ['@fontsource-variable/literata', 'opsz', 'Literata'], ['@fontsource-variable/literata', 'opsz-italic', 'Literata'], ['@fontsource-variable/newsreader', 'opsz', 'Newsreader']]));
+// 600 is used by the umrah page only.
+write('umrah-fonts.css', faces([['@fontsource/source-sans-3', '600', 'Source Sans 3']]));
 
 const text = read('web/content.json'), bad = checkPack(JSON.parse(text));
 if (bad.length) throw new Error('content.json ditolak:\n' + bad.join('\n'));
+const badUmrah = checkUmrah(JSON.parse(read('web/umrah-isi.json')));
+if (badUmrah.length) throw new Error('umrah-isi.json ditolak:\n' + badUmrah.join('\n'));
 const sha256 = createHash('sha256').update(text).digest('hex'), mf = join(root, 'public/content/manifest.json');
 const latest = existsSync(mf) ? JSON.parse(readFileSync(mf, 'utf8')) : { serial: 0 };
 write('release.json', JSON.stringify({ serial: latest.serial, version: JSON.parse(text).version, sha256 }));
@@ -112,6 +125,6 @@ if (base && !base.endsWith('/')) base += '/';
 if (base && !fake && !base.startsWith('https://')) throw new Error('contentBase harus https');
 write('config.json', JSON.stringify({ contentBase: base, ...(release && { release }) })); // the native reminder log reads "release" too
 
-await build({ entryPoints: [join(root, 'src/native.js')], outfile: join(out, 'native.js'), bundle: true, format: 'iife', minify: !fake || release, define: { RELEASE: String(release), CONTACT: JSON.stringify(release ? CONTACT : '') }, target: ['chrome100', 'safari16'], legalComments: 'none',
-  alias: fake ? Object.fromEntries(['core', 'app', 'local-notifications', 'geolocation', 'share'].map(p => [`@capacitor/${p}`, join(root, 'test/fakes.js')])) : {} });
+for (const f of ['native.js', 'umrah-native.js']) await build({ entryPoints: [join(root, 'src', f)], outfile: join(out, f), bundle: true, format: 'iife', minify: !fake || release, define: { RELEASE: String(release), CONTACT: JSON.stringify(release ? CONTACT : '') }, target: ['chrome100', 'safari16'], legalComments: 'none',
+  alias: fake ? Object.fromEntries(['core', 'app', 'local-notifications', 'geolocation', 'share', 'haptics'].map(p => [`@capacitor/${p}`, join(root, 'test/fakes.js')])) : {} });
 console.log(`${out.slice(root.length + 1)} siap${release ? ' untuk rilis, tanpa alat uji' : ''} · isi ${JSON.parse(text).version} · pembaruan ${base || '(belum dipasang)'}`);

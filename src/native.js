@@ -207,6 +207,8 @@ const actions = {
 
 /* ---------- life of the app ---------- */
 async function awake() { await allowed(); await collect(); await reschedule(); update(); checkMoved(); if (app.view() === 'atur') app.redraw(); }
+// "buka": a reminder that was tapped on the umrah page (src/umrah-native.js), which then went to Beranda.
+const fromUmrah = () => { try { const o = sessionStorage.getItem('buka'); sessionStorage.removeItem('buka'); return o; } catch { return null; } };
 function openFrom(e) { const o = e?.notification?.extra?.open || 'pagi'; if (!app) pendingOpen = o; else if (o === 'malam') app.openMalam(); else app.openPagi(); }
 const bars = () => quiet(SystemBars.setStyle({ style: document.documentElement.dataset.sky === 'malam' ? 'DARK' : 'LIGHT' }));
 
@@ -230,7 +232,7 @@ new MutationObserver(bars).observe(document.documentElement, { attributes: true,
 window.Native = {
   content, settings, nightOffer, logText, share, actions, ...(RELEASE && { report }),
   locateButton: '<button class="btn quiet" data-a="locate">Pakai lokasi saya</button><p class="c" style="margin-top:-8px">Hanya lokasi perkiraan, dipakai di ponselmu untuk mencari kota terdekat.</p>',
-  attach(api) { app = api; P = api.prefs(); awake(); if (pendingOpen) { const open = pendingOpen; pendingOpen = false; openFrom({ notification: { extra: { open } } }); } },
+  attach(api) { app = api; P = api.prefs(); awake(); pendingOpen ||= fromUmrah(); if (pendingOpen) { const open = pendingOpen; pendingOpen = false; openFrom({ notification: { extra: { open } } }); } },
   changed(prefs) { P = prefs; if (app) { clearTimeout(timer); timer = setTimeout(() => reschedule(), 600); } },
   wipe(prefs) { P = prefs; try { localStorage.removeItem(LOGKEY); } catch {} quiet(ReminderLog.forget({})); quiet(LN.cancel({ notifications: [{ id: TEST_ID }] })); if (app) reschedule(true); }
 };

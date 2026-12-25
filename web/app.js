@@ -268,7 +268,7 @@ const views = {
       <div class="count ${hot ? 'urgent' : ''}" id="count"><b>${left(rest)}</b><span>menuju ${NAME[b.k]}</span></div>
       <div class="meter ${hot ? 'hot' : ''}" id="meter" role="img" aria-label="${left(rest)} lagi menuju ${NAME[b.k]}"><div class="bar">${['subuh', 'sepertiga', 'ashar'].includes(a.k) ? '<span class="win"></span>' : ''}<span class="fill" style="width:${gone * 100}%"></span><span class="dot" style="left:${5 + gone * 90}%">${timeIcon(a.k === 'imsak' ? 'sepertiga' : a.k, 20)}</span></div><div class="row"><span>${NAME[a.k]} ${hm(a.t)}</span><span>${b.k === 'batasMakan' ? 'Batas makan' : NAME[b.k]} ${hm(b.t)}</span></div></div>
       <ul class="times" id="times" tabindex="0" aria-label="Jadwal waktu, geser untuk melihat yang lain">${line.map(x => `<li class="${x === m.cur ? 'on' : x.t < m.cur.t ? 'past' : ''}"><span>${timeIcon(x.k)}</span>${NAME[x.k]}<b>${hm(x.t)}</b><em>${x === m.cur ? 'Sekarang' : x === m.next ? 'Berikutnya' : x.t < m.cur.t ? 'Lewat' : ''}</em></li>`).join('')}</ul>
-      ${r ? `<button class="strip" data-a="resume"><span><b style="font-weight:500">Lanjutkan ${esc(C.flows[r.flow].name.split(' · ')[0].toLowerCase())}</b><br><span class="s">Langkah ${C.flows[r.flow].screens[r.idx].stepNo} dari ${C.flows[r.flow].screens[r.idx].stepTotal}</span></span>${I(ICO.go)}</button>` : ''}
+      ${umrahStrip()}${r ? `<button class="strip" data-a="resume"><span><b style="font-weight:500">Lanjutkan ${esc(C.flows[r.flow].name.split(' · ')[0].toLowerCase())}</b><br><span class="s">Langkah ${C.flows[r.flow].screens[r.idx].stepNo} dari ${C.flows[r.flow].screens[r.idx].stepTotal}</span></span>${I(ICO.go)}</button>` : ''}
       <section class="card nowcard"><span class="l" style="font-size:14px"><i class="live"></i>${n.label || `Sekarang · ${n.time || f.time}`}</span><h2>${f.t}</h2><q>${esc(quote)}</q>${source(p, false)}
         <button class="btn" data-a="open" data-v="${n.f}">${f.cta} <i>· ${key === 'qadarpenuh' ? 'sampai Subuh' : `± ${MINUTES[key] || C.flows[key].minutes} menit`}</i> ${I(ICO.go, 17)}</button>
         ${n.f !== 'h04' && after ? `<button class="link" data-a="open" data-v="h04" style="margin-bottom:-12px">Baru selesai shalat ${NAME[prayerNow(m)]}? Buka dzikir setelah shalat</button>` : ''}
@@ -305,6 +305,7 @@ const views = {
       <section class="card"><h3>Bacaan</h3>${latinSwitch()}<span class="c">Ukuran tulisan Arab</span>${seg('Ukuran tulisan Arab', 'size', SIZES, P.ar)}<span class="c">Mode bawaan</span>${seg('Mode bawaan', 'level', [['Ringkas', 'Ringkas'], ['Lengkap', 'Lengkap']], P.level)}</section>
       ${ramadanCard()}
       <ul class="card list"><li><button data-a="city"><span>Lokasi<br><span class="c">${esc(P.city)}</span></span>${I(ICO.go, 18)}</button></li><li><button data-a="topics"><span>Topik doa<br><span class="c">${P.topics.length ? esc(P.topics.join(', ')) : 'Belum dipilih'}</span></span>${I(ICO.go, 18)}</button></li><li><button data-a="note"><span>Catatan uji<br><span class="c">${P.notes.length ? `${P.notes.length} catatan tersimpan` : 'Tulis yang membingungkan atau salah'}</span></span>${I(ICO.go, 18)}</button></li></ul>
+      <section class="card"><h3>Umrah</h3><button class="switch" role="switch" aria-checked="${!!P.umrah}" data-a="umrahswitch">Aku akan umrah</button><p class="s">${P.umrah ? '“Umrahku” sekarang ada di Beranda.' : 'Tambahkan “Umrahku” di Beranda: kumpulkan titipan doa, lalu dipandu dari miqat sampai tahallul, juga tanpa sinyal.'}</p>${P.umrah ? '<button class="btn quiet" data-a="umrah">Buka Umrahku</button>' : ''}</section>
       <section class="card"><h3>Tentang waktu shalat</h3><p class="s">Dihitung di perangkatmu dengan kaidah Kemenag, ditambah 1 menit agar tidak pernah lebih awal. Ini perkiraan; cocokkan dengan jadwal masjid di dekatmu.</p><h3>Tentang sumber</h3><p class="s">Bacaan diambil dari Al-Qur'an dan hadits Sahih atau Hasan, dan diperiksa ke kitabnya. Beberapa pengecualian selalu diberi label: doa ulama setelah Dhuha, satu lafal dzikir pagi yang disesuaikan ulama, dan amalan sahabat di Idulfitri. Terjemah hadits adalah terjemahan kami sendiri untuk sementara.</p><span class="c">Isi versi ${esc(C.version)}</span></section>
       <button class="btn quiet" data-a="wipe">${V.wipe ? 'Ketuk lagi untuk menghapus semuanya' : 'Hapus data di perangkat ini'}</button></main>`;
   },
@@ -456,6 +457,7 @@ const A = {
   resume() { const r = P.resume; go('langkah', { flow: r.flow, open: r.open, prayer: r.prayer, idx: r.idx, count: r.count || 0, rep: 1, home: 'beranda', ilmu: false, qd: r.qd }); },
   nofast() { const m = M(); P.skip = { day: m.day, until: m.times.maghrib }; if (FASTING.includes(P.resume?.flow)) P.resume = null; save(); draw(true); }, fast() { P.skip = null; save(); draw(); },
   kalender(v) { P.kalender = v; save(); draw(); },
+  umrahswitch() { P.umrah = !P.umrah; save(); draw(); }, umrah() { location.replace('umrah.html'); },
   next() { if (V.flow === 'ramsahur' && closedNow('ramsahur')) return endSahur();  V.idx === C.flows[V.flow].screens.length - 1 ? finish() : step(V.idx + 1); },
   prev() { if (V.idx) step(V.idx - 1); else { P.resume = null; save(); go('pilih', { level: /l7?$/.test(V.flow) && V.flow !== 'sendiri' ? 'Lengkap' : 'Ringkas' }); } },
   done: finish, repeat() { V.rep++; step(C.flows[V.flow].repeatFrom); }, ilmu() { V.ilmu = true; draw(); },
@@ -473,7 +475,7 @@ const A = {
   savenote() { const text = document.getElementById('isi').value.trim(); if (!text && V.cat === 'Lainnya') return toast('Tulis catatannya dulu'); P.notes.push({ cat: V.cat, where: V.where, text, at: Date.now() }); save(); V.draft = ''; close(); toast('Catatan tersimpan di perangkat ini'); if (V.view === 'atur') draw(); },
   delnote(v) { P.notes.splice(+v, 1); save(); noteSheet(); },
   async copy() { const txt = `Catatan uji (isi ${C.version})\n` + P.notes.map((n, i) => `${i + 1}. [${n.cat}] ${n.where}\n   ${n.text || '-'}`).join('\n'); try { await navigator.clipboard.writeText(txt); toast('Tersalin. Tempel di WhatsApp.'); } catch { const t = document.getElementById('isi'); t.value = txt; t.select(); toast('Tekan lama teksnya, lalu salin'); } },
-  wipe() { if (!V.wipe) { V.wipe = true; return draw(); } try { localStorage.removeItem(KEY); } catch {} P = clone(FRESH); V.shift = 0; go('mulai'); }
+  wipe() { if (!V.wipe) { V.wipe = true; return draw(); } try { localStorage.removeItem(KEY); } catch {} UmrahSimpan.hapus().catch(() => toast('Data umrah belum terhapus. Coba sekali lagi.')); umrah = null; P = clone(FRESH); V.shift = 0; go('mulai'); }
 };
 const refresh = () => { draw(); if (layer.innerHTML) lookSheet(); };
 document.addEventListener('click', e => { if (e.target === layer) return close(); const b = e.target.closest('[data-a]'); if (!b) return; const [a, v] = b.dataset.a.split(':'); A[a]?.(b.dataset.v ?? v); });
@@ -489,7 +491,24 @@ function tick() {
 setInterval(() => whenFree(tick), 5000);
 document.addEventListener('visibilitychange', () => { free(); tick(); });
 
+/* ---------- umrah: its own page (umrah.html) with its own data; here only the way in ---------- */
+let umrah = null; // what is saved there, read once when the app opens
+const onUmrah = () => !!umrah?.run && umrah.tahap < 7;
+function umrahStrip() {
+  if (!P.umrah) return '';
+  const u = umrah || {}, names = (u.items || []).filter(i => i.k === 'tit'), left = names.filter(i => !i.dr && !i.sd).length;
+  const [t, s] = !u.run ? ['Umrahku', names.length ? `${names.length} titipan doa. Siapkan umrahmu.` : 'Siapkan titipan dan doamu.']
+    : u.tahap === 7 ? ['Umrahmu selesai', left ? `Masih ada ${left} titipan.` : 'Lihat lagi doa-doamu.']
+    : ['Lanjutkan umrahmu', u.tiba && u.tahap === 2 && u.sub ? `Tawaf, putaran ${u.taw.r} dari 7` : u.tiba && u.tahap === 5 && u.sub >= 2 ? `Sai, lintasan ${u.sai.l} dari 7` : ['Miqat', 'Masuk Masjidil Haram', 'Tawaf', 'Maqam Ibrahim', 'Zamzam', 'Safa dan Marwah', 'Tahallul'][u.tahap]];
+  return `<button class="strip" data-a="umrah"><span><b style="font-weight:500">${t}</b><br><span class="s">${s}</span></span>${I(ICO.go)}</button>`;
+}
+
 async function boot(old) {
+  if (P.umrah) {
+    umrah = await UmrahSimpan.baca().catch(() => null);
+    // In the middle of an umrah the app opens where the pilgrim was, unless they left it with "Ke beranda".
+    if (onUmrah() && !umrah.luar) { location.replace('umrah.html'); return; }
+  }
   try { const r = await fetch('content.json'); if (!r.ok) throw r.status; C = await r.json(); }
   catch { app.innerHTML = '<p class="wait">Isi doa belum bisa dimuat. Periksa koneksi, lalu buka lagi halaman ini.</p>'; return; }
   const h = location.hash.slice(1);

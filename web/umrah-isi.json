@@ -1,0 +1,509 @@
+{
+ "versi": "2026-12-25.2",
+ "sumber": "Diperiksa ke kitab cetak dan Qur'an Kemenag pada 24-25 Desember 2026. Jangan diketik ulang.",
+ "putaran": [
+  {
+   "n": "Keselamatan",
+   "ar": "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَافِيَةَ فِي الدُّنْيَا وَالآخِرَةِ اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي دِينِي وَدُنْيَاىَ وَأَهْلِي وَمَالِي",
+   "tr": "Allāhumma innī as'alukal-‘āfiyata fid-dun-yā wal-ākhirah. Allāhumma innī as'alukal-‘afwa wal-‘āfiyata fī dīnī wa dun-yāya wa ahlī wa mālī",
+   "arti": "Ya Allah, aku memohon kepada-Mu keselamatan di dunia dan akhirat. Ya Allah, aku memohon kepada-Mu ampunan dan keselamatan dalam agamaku, duniaku, keluargaku, dan hartaku.",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Abu Dawud 5074",
+    "by": "al-Albani"
+   },
+   "hal": "34",
+   "asal": "Nabi ﷺ membacanya setiap pagi dan petang."
+  },
+  {
+   "n": "Perlindungan dari azab",
+   "ar": "اللَّهُمَّ قِنِي عَذَابَكَ يَوْمَ تَبْعَثُ عِبَادَكَ",
+   "tr": "Allāhumma qinī ‘ażābaka yauma tab‘aṡu ‘ibādak",
+   "arti": "Ya Allah, lindungilah aku dari azab-Mu pada hari Engkau membangkitkan hamba-hamba-Mu.",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Abu Dawud 5045",
+    "by": "al-Albani"
+   },
+   "hal": "40",
+   "asal": "Nabi ﷺ membacanya saat hendak tidur."
+  },
+  {
+   "n": "Perlindungan dari fitnah",
+   "ar": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ فِتْنَةِ الْقَبْرِ وَمِنْ فِتْنَةِ الدَّجَّالِ وَمِنْ فِتْنَةِ الْمَحْيَا وَالْمَمَاتِ وَمِنْ حَرِّ جَهَنَّمَ",
+   "tr": "Allāhumma innī a‘ūżu bika min fitnatil-qabri wa min fitnatid-dajjāli wa min fitnatil-maḥyā wal-mamāti wa min ḥarri jahannam",
+   "arti": "Ya Allah, aku berlindung kepada-Mu dari fitnah kubur, dari fitnah Dajal, dari fitnah kehidupan dan kematian, dan dari panasnya neraka Jahanam.",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. An-Nasa'i 5520",
+    "by": "al-Albani"
+   },
+   "hal": "42–43",
+   "asal": "Nabi ﷺ membacanya dalam shalat."
+  },
+  {
+   "n": "Kebaikan dunia dan akhirat",
+   "ar": "اللَّهُمَّ رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً، وَفِي الآخِرَةِ حَسَنَةً، وَقِنَا عَذَابَ النَّارِ",
+   "tr": "Allāhumma rabbanā ātinā fid-dun-yā ḥasanah, wa fil-ākhirati ḥasanah, wa qinā ‘ażāban-nār",
+   "arti": "Ya Allah, Tuhan kami, berilah kami kebaikan di dunia dan kebaikan di akhirat, dan lindungilah kami dari azab neraka.",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Bukhari 6389",
+    "by": ""
+   },
+   "hal": "45",
+   "asal": "Ini doa yang paling sering dibaca Nabi ﷺ."
+  },
+  {
+   "n": "Semua yang diminta Nabi ﷺ",
+   "ar": "اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنْ خَيْرِ مَا سَأَلَكَ عَبْدُكَ وَنَبِيُّكَ وَأَعُوذُ بِكَ مِنْ شَرِّ مَا عَاذَ بِهِ عَبْدُكَ وَنَبِيُّكَ",
+   "tr": "Allāhumma innī as'aluka min khairi mā sa'alaka ‘abduka wa nabiyyuk, wa a‘ūżu bika min syarri mā ‘āża bihī ‘abduka wa nabiyyuk",
+   "arti": "Ya Allah, aku memohon kepada-Mu kebaikan yang dimohonkan oleh hamba-Mu dan Nabi-Mu. Aku berlindung kepada-Mu dari keburukan yang hamba-Mu dan Nabi-Mu berlindung darinya.",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Ibnu Majah 3846",
+    "by": "al-Albani"
+   },
+   "hal": "49",
+   "asal": "Diajarkan Nabi ﷺ kepada ‘Aisyah."
+  },
+  {
+   "n": "Maaf dari Allah",
+   "ar": "اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي",
+   "tr": "Allāhumma innaka ‘afuwwun tuḥibbul-‘afwa fa‘fu ‘annī",
+   "arti": "Ya Allah, Engkau Maha Pemaaf dan mencintai pemaafan, maka maafkanlah aku.",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Ibnu Majah 3850",
+    "by": "al-Albani"
+   },
+   "hal": "53",
+   "asal": "Diajarkan Nabi ﷺ kepada ‘Aisyah untuk malam Lailatul Qadar."
+  },
+  {
+   "n": "Ilmu",
+   "ar": "رَبِّ زِدْنِيْ عِلْمًا",
+   "tr": "Rabbi zidnī ‘ilmā(n)",
+   "arti": "Ya Tuhanku, tambahkanlah ilmu kepadaku.",
+   "pill": {
+    "t": "quran",
+    "ref": "QS. Taha 114",
+    "by": ""
+   },
+   "hal": "56",
+   "asal": "Allah menyuruh Nabi ﷺ mengucapkannya."
+  }
+ ],
+ "lintasan": [
+  {
+   "n": "Janji Allah",
+   "ar": "لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ أَنْجَزَ وَعْدَهُ وَنَصَرَ عَبْدَهُ وَهَزَمَ الأَحْزَابَ وَحْدَهُ",
+   "tr": "Lā ilāha illallāhu waḥdah, anjaza wa‘dah, wa naṣara ‘abdah, wa hazamal-aḥzāba waḥdah",
+   "arti": "Tidak ada tuhan selain Allah semata. Dia menepati janji-Nya, menolong hamba-Nya, dan mengalahkan golongan-golongan musuh sendirian.",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Muslim 1218",
+    "by": ""
+   },
+   "hal": "75",
+   "asal": "Nabi ﷺ membacanya di atas bukit Safa."
+  },
+  {
+   "n": "Saudara seiman",
+   "ar": "رَبَّنَا اغْفِرْ لَنَا وَلِاِخْوَانِنَا الَّذِيْنَ سَبَقُوْنَا بِالْاِيْمَانِ وَلَا تَجْعَلْ فِيْ قُلُوْبِنَا غِلًّا لِّلَّذِيْنَ اٰمَنُوْا رَبَّنَآ اِنَّكَ رَءُوْفٌ رَّحِيْمٌ",
+   "tr": "Rabbanagfir lanā wa li'ikhwāninal-lażīna sabaqūnā bil-īmāni wa lā taj‘al fī qulūbinā gillal lil-lażīna āmanū rabbanā innaka ra'ūfur raḥīm(un)",
+   "arti": "Ya Tuhan kami, ampunilah kami serta saudara-saudara kami yang telah beriman lebih dahulu daripada kami dan janganlah Engkau jadikan dalam hati kami kedengkian terhadap orang-orang yang beriman. Ya Tuhan kami, sesungguhnya Engkaulah Yang Maha Penyantun lagi Maha Penyayang.",
+   "pill": {
+    "t": "quran",
+    "ref": "QS. Al-Hasyr 10",
+    "by": ""
+   },
+   "hal": "82–83",
+   "asal": "Doa orang beriman dalam Al-Qur'an."
+  },
+  {
+   "n": "Cahaya dan ampunan",
+   "ar": "رَبَّنَآ اَتْمِمْ لَنَا نُوْرَنَا وَاغْفِرْ لَنَاۚ اِنَّكَ عَلٰى كُلِّ شَيْءٍ قَدِيْرٌ",
+   "tr": "Rabbanā atmim lanā nūranā wagfir lanā, innaka ‘alā kulli syai'in qadīr(un)",
+   "arti": "Ya Tuhan kami, sempurnakanlah untuk kami cahaya kami dan ampunilah kami. Sesungguhnya Engkau Maha Kuasa atas segala sesuatu.",
+   "pill": {
+    "t": "quran",
+    "ref": "QS. At-Tahrim 8",
+    "by": ""
+   },
+   "hal": "87–88",
+   "asal": "Doa orang beriman pada hari kiamat, dalam Al-Qur'an."
+  },
+  {
+   "n": "Cahaya di hati",
+   "ar": "اللَّهُمَّ اجْعَلْ لِي فِي قَلْبِي نُورًا وَفِي لِسَانِي نُورًا وَفِي سَمْعِي نُورًا وَفِي بَصَرِي نُورًا وَمِنْ فَوْقِي نُورًا وَمِنْ تَحْتِي نُورًا وَعَنْ يَمِينِي نُورًا وَعَنْ شِمَالِي نُورًا وَمِنْ بَيْنِ يَدَىَّ نُورًا وَمِنْ خَلْفِي نُورًا وَاجْعَلْ فِي نَفْسِي نُورًا وَأَعْظِمْ لِي نُورًا",
+   "tr": "Allāhummaj‘al lī fī qalbī nūrā, wa fī lisānī nūrā, wa fī sam‘ī nūrā, wa fī baṣarī nūrā, wa min fauqī nūrā, wa min taḥtī nūrā, wa ‘an yamīnī nūrā, wa ‘an syimālī nūrā, wa min baini yadayya nūrā, wa min khalfī nūrā, waj‘al fī nafsī nūrā, wa a‘ẓim lī nūrā",
+   "arti": "Ya Allah, berilah aku cahaya di hatiku, di lisanku, di pendengaranku, di penglihatanku, di atasku, di bawahku, di kananku, di kiriku, di depanku, dan di belakangku. Jadikanlah cahaya dalam diriku, dan besarkanlah cahaya untukku.",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Muslim 763",
+    "by": ""
+   },
+   "hal": "95",
+   "asal": "Nabi ﷺ membacanya pada malam saat beliau bangun untuk shalat."
+  },
+  {
+   "n": "Cinta kepada iman",
+   "ar": "اللَّهُمَّ حَبِّبْ إِلَيْنَا الإِيمَانَ وَزَيِّنْهُ فِي قُلُوبِنَا، وَكَرِّهْ إِلَيْنَا الْكُفْرَ وَالْفُسُوقَ وَالْعِصْيَانَ، وَاجْعَلْنَا مِنَ الرَّاشِدِينَ",
+   "tr": "Allāhumma ḥabbib ilainal-īmāna wa zayyinhu fī qulūbinā, wa karrih ilainal-kufra wal-fusūqa wal-‘iṣyān, waj‘alnā minar-rāsyidīn",
+   "arti": "Ya Allah, jadikanlah kami cinta pada keimanan, dan jadikanlah iman itu indah dalam hati kami. Jadikanlah kami benci pada kekufuran, kefasikan, dan kemaksiatan. Jadikanlah kami termasuk orang yang mengikuti jalan kebenaran.",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Bukhari, al-Adab al-Mufrad 699",
+    "by": "al-Albani"
+   },
+   "hal": "100–101",
+   "asal": "Nabi ﷺ membacanya setelah Perang Uhud."
+  },
+  {
+   "n": "Petunjuk dan kecukupan",
+   "ar": "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى وَالتُّقَى وَالْعَفَافَ وَالْغِنَى",
+   "tr": "Allāhumma innī as'alukal-hudā wat-tuqā wal-‘afāfa wal-ginā",
+   "arti": "Ya Allah, aku memohon kepada-Mu petunjuk, ketakwaan, kesucian diri, dan kecukupan.",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Muslim 2721",
+    "by": ""
+   },
+   "hal": "106",
+   "asal": "Nabi ﷺ biasa membacanya."
+  },
+  {
+   "n": "Akhir yang baik",
+   "ar": "اللَّهُمَّ تَوَفَّنَا مُسْلِمِينَ، وَأَحْيِنَا مُسْلِمِينَ، وَأَلْحِقْنَا بِالصَّالِحِينَ، غَيْرَ خَزَايَا وَلاَ مَفْتُونِينَ",
+   "tr": "Allāhumma tawaffanā muslimīn, wa aḥyinā muslimīn, wa alḥiqnā biṣ-ṣāliḥīn, gaira khazāyā wa lā maftūnīn",
+   "arti": "Ya Allah, wafatkanlah kami dalam keadaan muslim, hidupkanlah kami dalam keadaan muslim, dan pertemukanlah kami dengan orang-orang saleh, tidak terhina dan selamat dari fitnah.",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Bukhari, al-Adab al-Mufrad 699",
+    "by": "al-Albani"
+   },
+   "hal": "114",
+   "asal": "Nabi ﷺ membacanya setelah Perang Uhud."
+  }
+ ],
+ "hijau": {
+  "n": "Di antara lampu hijau",
+  "ar": "رَبِّ اغْفِرْ وَارْحَمْ إِنَّكَ أَنْتَ الْأَعَزُّ الْأَكْرَمُ",
+  "tr": "Rabbigfir warḥam, innaka antal-a‘azzul-akram",
+  "arti": "Ya Tuhanku, ampunilah dan sayangilah. Sesungguhnya Engkau Maha Mulia dan Maha Pemurah.",
+  "pill": {
+   "t": "atsar",
+   "ref": "Ibnu Abi Syaibah 16281",
+   "by": "asy-Syatsri: sahih"
+  },
+  "hal": "77–78",
+  "asal": "Dibaca Ibnu Mas‘ud, sahabat Nabi ﷺ, saat berlari kecil di bagian ini."
+ },
+ "texts": {
+  "talbiyah": {
+   "ar": "لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لاَ شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ، لاَ شَرِيكَ لَكَ",
+   "tr": "Labbaikallāhumma labbaik, labbaika lā syarīka laka labbaik, innal-ḥamda wan-ni‘mata laka wal-mulk, lā syarīka lak",
+   "arti": "Aku penuhi panggilan-Mu, ya Allah, aku penuhi panggilan-Mu. Aku penuhi panggilan-Mu, tidak ada sekutu bagi-Mu, aku penuhi panggilan-Mu. Sungguh, segala puji, nikmat, dan kerajaan adalah milik-Mu. Tidak ada sekutu bagi-Mu.",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Bukhari 1549",
+    "by": ""
+   }
+  },
+  "masuk": {
+   "ar": "اللَّهُمَّ افْتَحْ لِي أَبْوَابَ رَحْمَتِكَ",
+   "tr": "Allāhummaftaḥ lī abwāba raḥmatik",
+   "arti": "Ya Allah, bukakanlah untukku pintu-pintu rahmat-Mu.",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Muslim 713",
+    "by": ""
+   }
+  },
+  "keluar": {
+   "ar": "اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنْ فَضْلِكَ",
+   "tr": "Allāhumma innī as'aluka min faḍlik",
+   "arti": "Ya Allah, aku memohon kepada-Mu sebagian dari karunia-Mu.",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Muslim 713",
+    "by": ""
+   }
+  },
+  "takbir": {
+   "ar": "اللَّهُ أَكْبَرُ",
+   "tr": "Allāhu akbar",
+   "arti": "Allah Mahabesar.",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Bukhari 1613",
+    "by": ""
+   }
+  },
+  "rabbana": {
+   "ar": "رَبَّنَآ اٰتِنَا فِى الدُّنْيَا حَسَنَةً وَّفِى الْاٰخِرَةِ حَسَنَةً وَّقِنَا عَذَابَ النَّارِ",
+   "tr": "Rabbanā ātinā fid-dun-yā ḥasanataw wa fil-ākhirati ḥasanataw wa qinā ‘ażāban-nār(i)",
+   "arti": "Ya Tuhan kami, berilah kami kebaikan di dunia dan kebaikan di akhirat serta lindungilah kami dari azab neraka.",
+   "pill": {
+    "t": "hasan",
+    "ref": "HR. Abu Dawud 1892 · QS. Al-Baqarah 201",
+    "by": "al-Albani"
+   }
+  },
+  "maqam": {
+   "ar": "وَاتَّخِذُوْا مِنْ مَّقَامِ اِبْرٰهٖمَ مُصَلًّى",
+   "tr": "Wattakhiżū mim maqāmi ibrāhīma muṣallā(n)",
+   "arti": "Jadikanlah sebagian Maqam Ibrahim sebagai tempat salat.",
+   "pill": {
+    "t": "quran",
+    "ref": "QS. Al-Baqarah 125 · HR. Muslim 1218",
+    "by": ""
+   }
+  },
+  "safa1": {
+   "ar": "اِنَّ الصَّفَا وَالْمَرْوَةَ مِنْ شَعَاۤىِٕرِ اللّٰهِ",
+   "tr": "Innaṣ-ṣafā wal-marwata min sya‘ā'irillāh(i)",
+   "arti": "Sesungguhnya Safa dan Marwah merupakan sebagian syiar (agama) Allah.",
+   "pill": {
+    "t": "quran",
+    "ref": "QS. Al-Baqarah 158 · HR. Muslim 1218",
+    "by": ""
+   }
+  },
+  "safa2": {
+   "ar": "أَبْدَأُ بِمَا بَدَأَ اللَّهُ بِهِ",
+   "tr": "Abda'u bimā bada'allāhu bih",
+   "arti": "Aku memulai dengan apa yang Allah mulai dengannya.",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Muslim 1218",
+    "by": ""
+   }
+  },
+  "bukit": {
+   "ar": "لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَىْءٍ قَدِيرٌ لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ أَنْجَزَ وَعْدَهُ وَنَصَرَ عَبْدَهُ وَهَزَمَ الأَحْزَابَ وَحْدَهُ",
+   "tr": "Lā ilāha illallāhu waḥdahū lā syarīka lahū, lahul-mulku wa lahul-ḥamdu wa huwa ‘alā kulli syai'in qadīr. Lā ilāha illallāhu waḥdah, anjaza wa‘dah, wa naṣara ‘abdah, wa hazamal-aḥzāba waḥdah",
+   "arti": "Tidak ada tuhan selain Allah semata, tidak ada sekutu bagi-Nya. Milik-Nya kerajaan dan milik-Nya segala puji, dan Dia Mahakuasa atas segala sesuatu. Tidak ada tuhan selain Allah semata. Dia menepati janji-Nya, menolong hamba-Nya, dan mengalahkan golongan-golongan musuh sendirian.",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Muslim 1218",
+    "by": ""
+   }
+  },
+  "baqi": {
+   "ar": "السَّلاَمُ عَلَيْكُمْ دَارَ قَوْمٍ مُؤْمِنِينَ وَأَتَاكُمْ مَا تُوعَدُونَ غَدًا مُؤَجَّلُونَ وَإِنَّا إِنْ شَاءَ اللَّهُ بِكُمْ لاَحِقُونَ اللَّهُمَّ اغْفِرْ لأَهْلِ بَقِيعِ الْغَرْقَدِ",
+   "tr": "As-salāmu ‘alaikum dāra qaumim mu'minīn, wa atākum mā tū‘adūna gadā, mu'ajjalūn, wa innā in syā'allāhu bikum lāḥiqūn. Allāhummagfir li'ahli Baqī‘il-Garqad",
+   "arti": "Salam sejahtera atas kamu semua, wahai tempat kaum beriman. Apa yang dijanjikan kepadamu kelak pasti akan datang, dan kalian masih harus menunggu. Insya Allah kami akan menyusul kalian. Ya Allah, ampunilah penghuni makam Baqi‘ al-Gharqad.",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Muslim 974",
+    "by": ""
+   }
+  },
+  "doa-memohon-ampun": {
+   "ar": "رَبَّنَآ اِنَّنَآ اٰمَنَّا فَاغْفِرْ لَنَا ذُنُوْبَنَا وَقِنَا عَذَابَ النَّارِ",
+   "tr": "Rabbanā innanā āmannā fagfir lanā żunūbanā wa qinā ‘ażāban-nār(i).",
+   "arti": "Wahai Tuhan kami, sesungguhnya kami benar-benar telah beriman. Maka, ampunilah dosa-dosa kami dan selamatkanlah kami dari azab neraka.",
+   "pill": {
+    "t": "quran",
+    "ref": "QS. Ali ‘Imran 16",
+    "by": ""
+   }
+  },
+  "sayangilah-keduanya": {
+   "ar": "رَبِّ ارْحَمْهُمَا كَمَا رَبَّيٰنِيْ صَغِيْرًا",
+   "tr": "Rabbirḥamhumā kamā rabbayānī ṣagīrā(n).",
+   "arti": "Wahai Tuhanku, sayangilah keduanya sebagaimana mereka berdua (menyayangiku ketika) mendidik aku pada waktu kecil.",
+   "pill": {
+    "t": "quran",
+    "ref": "QS. Al-Isra' 24",
+    "by": ""
+   }
+  },
+  "penyejuk-mata": {
+   "ar": "رَبَّنَا هَبْ لَنَا مِنْ اَزْوَاجِنَا وَذُرِّيّٰتِنَا قُرَّةَ اَعْيُنٍ وَّاجْعَلْنَا لِلْمُتَّقِيْنَ اِمَامًا",
+   "tr": "Rabbanā hab lanā min azwājinā wa żurriyyātinā qurrata a‘yuniw waj‘alnā lil-muttaqīna imāmā(n).",
+   "arti": "Wahai Tuhan kami, anugerahkanlah kepada kami penyejuk mata dari pasangan dan keturunan kami serta jadikanlah kami sebagai pemimpin bagi orang-orang yang bertakwa.",
+   "pill": {
+    "t": "quran",
+    "ref": "QS. Al-Furqan 74",
+    "by": ""
+   }
+  },
+  "memohon-kesembuhan": {
+   "ar": "اللَّهُمَّ رَبَّ النَّاسِ أَذْهِبِ الْبَاسَ، اشْفِهِ وَأَنْتَ الشَّافِي، لاَ شِفَاءَ إِلاَّ شِفَاؤُكَ، شِفَاءً لاَ يُغَادِرُ سَقَمًا",
+   "tr": "Allāhumma rabban-nāsi ażhibil-bās, isyfihī wa antasy-syāfī, lā syifā'a illā syifā'uk, syifā'al lā yugādiru saqamā",
+   "arti": "Ya Allah, Tuhan manusia, hilangkanlah penyakit ini. Sembuhkanlah, Engkaulah Yang Maha Menyembuhkan. Tidak ada kesembuhan selain kesembuhan dari-Mu, kesembuhan yang tidak menyisakan penyakit.",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Bukhari 5743",
+    "by": ""
+   }
+  },
+  "memohon-kecukupan": {
+   "ar": "اللَّهُمَّ اكْفِنِي بِحَلاَلِكَ عَنْ حَرَامِكَ وَأَغْنِنِي بِفَضْلِكَ عَمَّنْ سِوَاكَ",
+   "tr": "Allāhummakfinī biḥalālika ‘an ḥarāmika wa agninī bifaḍlika ‘amman siwāk",
+   "arti": "Ya Allah, cukupkanlah aku dengan yang halal dari-Mu sehingga tidak memerlukan yang haram, dan cukupkanlah aku dengan karunia-Mu sehingga tidak memerlukan selain-Mu.",
+   "pill": {
+    "t": "hasan",
+    "ref": "HR. Tirmidzi 3563",
+    "by": "al-Albani"
+   }
+  },
+  "doa-setelah-salam-subuh": {
+   "ar": "اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلاً مُتَقَبَّلاً",
+   "tr": "Allāhumma innī as'aluka ‘ilman nāfi‘ā, wa rizqan ṭayyibā, wa ‘amalan mutaqabbalā",
+   "arti": "Ya Allah, aku memohon kepada-Mu ilmu yang bermanfaat, rezeki yang baik, dan amal yang diterima.",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Ibnu Majah 925",
+    "by": "al-Albani"
+   }
+  },
+  "memohon-ampunan-keselamatan": {
+   "ar": "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالآخِرَةِ اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي دِينِي وَدُنْيَاىَ وَأَهْلِي وَمَالِي",
+   "tr": "Allāhumma innī as'alukal-‘afwa wal-‘āfiyata fid-dun-yā wal-ākhirah. Allāhumma innī as'alukal-‘afwa wal-‘āfiyata fī dīnī wa dun-yāya wa ahlī wa mālī.",
+   "arti": "Ya Allah, aku memohon kepada-Mu ampunan dan keselamatan di dunia dan akhirat. Ya Allah, aku memohon kepada-Mu ampunan dan keselamatan dalam agamaku, duniaku, keluargaku, dan hartaku.",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Ibnu Majah 3871",
+    "by": "al-Albani"
+   }
+  },
+  "minta-tolong-untuk-beribadah": {
+   "ar": "اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ",
+   "tr": "Allāhumma a‘innī ‘alā żikrika wa syukrika wa ḥusni ‘ibādatik",
+   "arti": "Ya Allah, tolonglah aku untuk mengingat-Mu, bersyukur kepada-Mu, dan beribadah kepada-Mu dengan sebaik-baiknya.",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Abu Dawud 1522",
+    "by": "al-Albani"
+   }
+  },
+  "memuji-allah-atas-nikmat": {
+   "ar": "الْحَمْدُ لِلَّهِ الَّذِي بِنِعْمَتِهِ تَتِمُّ الصَّالِحَاتُ",
+   "tr": "Al-ḥamdu lillāhil-lażī bini‘matihī tatimmuṣ-ṣāliḥāt",
+   "arti": "Segala puji bagi Allah, yang dengan nikmat-Nya sempurnalah segala kebaikan.",
+   "pill": {
+    "t": "hasan",
+    "ref": "HR. Ibnu Majah 3803",
+    "by": "al-Albani"
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "ampun",
+   "n": "Ampunan",
+   "x": "doa-memohon-ampun",
+   "asal": "Doa orang bertakwa dalam Al-Qur'an.",
+   "contoh": "Ya Allah, ampuni dosaku, yang kuingat dan yang sudah kulupakan. Bantu aku meninggalkan …"
+  },
+  {
+   "id": "ortu",
+   "n": "Ibu dan bapak",
+   "x": "sayangilah-keduanya",
+   "asal": "Doa untuk kedua orang tua dalam Al-Qur'an.",
+   "contoh": "Ya Allah, sayangi ibu dan bapakku. Mudahkan hidup mereka, dan jadikan aku anak yang baik bagi mereka."
+  },
+  {
+   "id": "keluarga",
+   "n": "Pasangan dan anak",
+   "x": "penyejuk-mata",
+   "asal": "Doa hamba-hamba Allah dalam Al-Qur'an.",
+   "contoh": "Ya Allah, jaga rumah tanggaku. Jadikan anak-anakku anak yang saleh, sehat, dan dekat kepada-Mu."
+  },
+  {
+   "id": "sehat",
+   "n": "Kesembuhan",
+   "x": "memohon-kesembuhan",
+   "asal": "Nabi ﷺ membacanya saat mendoakan keluarganya yang sakit.",
+   "contoh": "Ya Allah, sembuhkan …. Kuatkan dia, dan kuatkan orang yang merawatnya."
+  },
+  {
+   "id": "rezeki",
+   "n": "Rezeki dan utang",
+   "x": "memohon-kecukupan",
+   "asal": "Diajarkan kepada orang yang berat melunasi utangnya.",
+   "contoh": "Ya Allah, lunaskan utangku. Beri aku rezeki yang halal, cukup, dan menenangkan."
+  },
+  {
+   "id": "kerja",
+   "n": "Ilmu dan pekerjaan",
+   "x": "doa-setelah-salam-subuh",
+   "asal": "Nabi ﷺ membacanya setelah shalat Subuh.",
+   "contoh": "Ya Allah, mudahkan sekolah dan pekerjaanku. Jadikan hasilnya berguna bagi orang lain."
+  },
+  {
+   "id": "selamat",
+   "n": "Keselamatan",
+   "x": "memohon-ampunan-keselamatan",
+   "asal": "Nabi ﷺ membacanya setiap pagi dan petang.",
+   "contoh": "Ya Allah, lindungi aku dan keluargaku. Bawa aku pulang dengan selamat."
+  },
+  {
+   "id": "ibadah",
+   "n": "Tetap rajin ibadah",
+   "x": "minta-tolong-untuk-beribadah",
+   "asal": "Diajarkan Nabi ﷺ untuk akhir setiap shalat.",
+   "contoh": "Ya Allah, jagalah shalatku setelah aku pulang nanti."
+  },
+  {
+   "id": "syukur",
+   "n": "Syukur",
+   "x": "memuji-allah-atas-nikmat",
+   "asal": "Nabi ﷺ mengucapkannya saat melihat hal yang beliau sukai.",
+   "contoh": "Ya Allah, terima kasih sudah membawaku sampai ke sini."
+  },
+  {
+   "id": "jodoh",
+   "n": "Jodoh",
+   "x": null,
+   "asal": "",
+   "contoh": "Ya Allah, pertemukan … dengan pasangan yang baik agama dan akhlaknya, pada waktu yang Engkau pilih."
+  },
+  {
+   "id": "wafat",
+   "n": "Yang sudah wafat",
+   "x": null,
+   "asal": "",
+   "contoh": "Ya Allah, ampuni …. Lapangkan kuburnya, dan kumpulkan kami kembali di surga-Mu."
+  },
+  {
+   "id": "sesama",
+   "n": "Saudara yang sedang susah",
+   "x": null,
+   "asal": "",
+   "contoh": "Ya Allah, tolong saudara kami yang sedang lapar, sakit, atau dalam perang. Beri mereka aman."
+  }
+ ],
+ "hadis": {
+  "malaikat": {
+   "ar": "دَعْوَةُ الْمَرْءِ الْمُسْلِمِ لأَخِيهِ بِظَهْرِ الْغَيْبِ مُسْتَجَابَةٌ، عِنْدَ رَأْسِهِ مَلَكٌ مُوَكَّلٌ، كُلَّمَا دَعَا لأَخِيهِ بِخَيْرٍ قَالَ الْمَلَكُ الْمُوَكَّلُ بِهِ: آمِينَ، وَلَكَ بِمِثْلٍ",
+   "tr": "Da‘watul-mar'il-muslimi li'akhīhi biẓahril-gaibi mustajābah, ‘inda ra'sihī malakum muwakkal, kullamā da‘ā li'akhīhi bikhairin qālal-malakul-muwakkalu bih: āmīn, wa laka bimiṡl",
+   "arti": "“Doa seorang muslim untuk saudaranya yang tidak berada di dekatnya dikabulkan. Di dekat kepalanya ada malaikat yang ditugaskan. Setiap kali ia mendoakan kebaikan untuk saudaranya, malaikat itu berkata: ‘Amin, dan bagimu kebaikan yang sama.’”",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Muslim 2733"
+   },
+   "dipakai": "kartu titipan baru (jamaah)"
+  },
+  "ummudarda": {
+   "arti": "“Mohonkanlah kepada Allah kebaikan untuk kami.”",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Muslim 2733"
+   },
+   "dipakai": "halaman pertama pengirim"
+  },
+  "amin": {
+   "arti": "“Amin, dan bagimu kebaikan yang sama.”",
+   "pill": {
+    "t": "sahih",
+    "ref": "HR. Muslim 2732"
+   },
+   "dipakai": "Doakan juga, Tidak bisa"
+  }
+ }
+}

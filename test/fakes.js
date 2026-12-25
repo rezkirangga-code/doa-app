@@ -17,3 +17,4 @@ export const Geolocation = {
   getCurrentPosition: async () => { if (!T.at) throw new Error('off'); return { coords: { latitude: T.at[0], longitude: T.at[1] } }; }
 };
 export const Share = { share: async o => { if (T.noShare) throw new Error('no share'); T.shared = o.text; } };
+export const Haptics = { impact: async () => { T.calls.push('ketuk'); }, vibrate: async o => { T.calls.push('getar' + o.duration); } };

@@ -23,7 +23,7 @@ Roll back: Actions > "Terbitkan isi doa" > Run workflow > write the older versio
 - `legal/` holds the privacy page and terms. App name, developer and contact email come from `app.config.json`. They are shown inside Pengaturan and published as `privasi.html` and `ketentuan.html` on GitHub Pages; Play Store needs the first address.
 
 ## Commands
-`npm ci` · `npm test` · `python3 test/walk.py` (browser walk) · `python3 test/tap.py` (a redraw never swallows a tap) · `python3 test/ramadan.py` (Ramadan, hour by hour) · `python3 test/idulfitri.py` (every calendar from 7 Feb to 13 March, about two minutes) · `python3 test/rilis.py` (the store version, and someone abroad) · `npm run sync` (build + copy into android/) · `npm run sync:ios` (the same for ios/)
+`npm ci` · `npm test` · `python3 test/walk.py` (browser walk) · `python3 test/tap.py` (a redraw never swallows a tap) · `python3 test/ramadan.py` (Ramadan, hour by hour) · `python3 test/idulfitri.py` (every calendar from 7 Feb to 13 March, about two minutes) · `python3 test/rilis.py` (the store version, and someone abroad) · `python3 test/umrah.py` (the umrah page, about two minutes) · `npm run sync` (build + copy into android/) · `npm run sync:ios` (the same for ios/)
 
 ## Version for the stores
 - `npm run sync:rilis` builds without the test tools ("Versi uji", "Coba waktu lain", "Catatan uji", the trial reminder, the log of reminders). It stops while `contact` in `app.config.json` is empty. Android refuses to build a release from anything else.
@@ -43,6 +43,14 @@ Roll back: Actions > "Terbitkan isi doa" > Run workflow > write the older versio
 - An app without the times `imsak` and `batasMakan` refuses a pack with Ramadan and keeps its old texts. Release the new app first, publish the texts after.
 - Idulfitri (`zakatfitrah`, `takbiran`, `pagiid`, `syawal`) is the day after the last fasting day of the chosen calendar. Not announced: day 30 shows no fasting items, and day 31 is Eid. Syawal is shown for 29 days. On the morning of Eid all times are shown as always; only the suggestion of shalat Dhuha waits until Dzuhur.
 - The label `atsar` (a report of a Companion) is new. An app that does not know it refuses the whole pack: release the app first here too.
+
+## Umrah (branch `umrah`, step 1: without a server)
+- A page of its own: `web/umrah.html`, `umrah.js`, `umrah-gambar.js` (drawings only), `umrah.css`, with its own small phone layer `src/umrah-native.js` (vibration, Android back button, colour of the clock). `app.js` only has the way in: "Aku akan umrah" in Pengaturan and "Umrahku" on Beranda.
+- All recitations are in `web/umrah-isi.json`, copied from the owner's package. Never type Arabic in `umrah.js`. The build stops if a recitation lacks Arabic, Latin, meaning, source or grade. This file comes with the app; it is not part of "Terbitkan isi doa".
+- What the pilgrim enters and the count of the rounds are kept in IndexedDB by `web/umrah-simpan.js`, not in localStorage: when the phone kills the app, the last seconds written to localStorage can be gone. "Hapus data di perangkat ini" clears both.
+- The count changes only by holding the button, or in "Ragu sudah berapa kali?". A round or leg shorter than `CEPAT` (60 seconds, our guess, one place in `umrah.js`) is asked about first.
+- While an umrah is running the app opens on the umrah page, and reminders do not interrupt it. "Ke beranda" in Pilihan leaves it for a while.
+- Hidden until the server is there: Undangan, Titipan baru, Akun, Kabari.
 
 ## Good to know
 - Reminders use inexact alarms on purpose. They are planned 30 days ahead and renewed each time the app opens.

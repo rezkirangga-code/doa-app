@@ -6,7 +6,7 @@ import { cpSync, existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import vm from 'node:vm';
-import { checkPack } from '../src/pack.js';
+import { checkPack, checkUmrah } from '../src/pack.js';
 import { contentStore } from '../src/update.js';
 import { planPagi, planMalam, FIRST_ID } from '../src/plan.js';
 
@@ -229,6 +229,36 @@ test('publishing: version must change, bad texts stop, rollback raises the seria
   run('--use', pack().version); assert.deepEqual([man().serial, man().version], [3, pack().version]);
 });
 
+test('umrah: a recitation without Arabic, Latin, meaning, source or grade stops the build', () => {
+  const now = JSON.parse(readFileSync('web/umrah-isi.json', 'utf8')), bad = f => { const d = structuredClone(now); f(d); return checkUmrah(d); };
+  assert.deepEqual(checkUmrah(now), []);
+  const all = d => [...d.putaran, ...d.lintasan, d.hijau, ...Object.values(d.texts)]; assert.ok(all(now).length > 25);
+  all(now).forEach((_, i) => {
+    for (const k of ['ar', 'tr', 'arti', 'pill']) { assert.ok(bad(d => { delete all(d)[i][k]; }).length, `${i} ${k}`); assert.ok(bad(d => { all(d)[i][k] = ''; }).length, `${i} ${k} empty`); }
+    for (const k of ['t', 'ref']) assert.ok(bad(d => { all(d)[i].pill[k] = ''; }).length, `${i} pill.${k}`);
+  });
+  for (const k of Object.keys(now.hadis)) { assert.ok(bad(d => { d.hadis[k].arti = ''; }).length); assert.ok(bad(d => { d.hadis[k].pill.ref = ''; }).length); }
+  assert.ok(bad(d => d.putaran.pop()).length); assert.ok(bad(d => { delete d.texts.talbiyah; }).length); assert.ok(checkUmrah(null).length);
+  const dir = mkdtempSync(join(tmpdir(), 'umrah-')); for (const d of ['web', 'src', 'scripts', 'legal', 'public', 'test', 'package.json', 'app.config.json']) cpSync(d, join(dir, d), { recursive: true }); symlinkSync(join(process.cwd(), 'node_modules'), join(dir, 'node_modules'));
+  const d = structuredClone(now); d.texts.rabbana.arti = ' '; writeFileSync(join(dir, 'web/umrah-isi.json'), JSON.stringify(d));
+  const r = spawnSync('node', ['scripts/build.mjs'], { cwd: dir, encoding: 'utf8' }); assert.equal(r.status, 1); assert.match(r.stderr, /umrah-isi\.json ditolak:\numrah: texts\.rabbana: arti kosong/);
+});
+test('umrah: no recitation is typed in the page, the quotes have a source, nothing of the prototype is left', () => {
+  const js = readFileSync('web/umrah.js', 'utf8') + readFileSync('web/umrah-gambar.js', 'utf8') + readFileSync('web/umrah.html', 'utf8');
+  assert.deepEqual([...new Set(js.match(/[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/g))].sort(), ['\u06DA', 'ﷺ']); // the pause mark is only looked for, to give it room
+  for (const [, x] of js.matchAll(/pil\(\{([^}]*)\}\)/g)) assert.match(x, /t:'(sahih|hasan|quran|atsar)'.*ref:'[^']+'|by:'[^']+',ref:'[^']+'/, x);
+  assert.equal(js.match(/pil\(\{/g).length, 8);
+  for (const w of ['Uji:', 'rototipe', 'hanya contoh', 'window.claude', 'Nadia', 'Undang', 'Kabari', 'Akun', 'localStorage', 'http://', 'navigator.geolocation', 'innerHTML=S']) assert.ok(!js.includes(w), w);
+  assert.equal(js.match(/CEPAT\s*=/g).length, 1); // the limit of 60 seconds is in one place
+});
+test('umrah: in the app with its own fonts and phone layer, the same in a test build and a release', () => {
+  const uji = all('www-test'), rilis = all('www-test-rilis');
+  for (const f of ['umrah.html', 'umrah.js', 'umrah-gambar.js', 'umrah-simpan.js', 'umrah.css', 'umrah-isi.json', 'umrah-fonts.css']) assert.equal(rilis[f], uji[f], f);
+  assert.equal(uji['umrah-isi.json'], readFileSync('web/umrah-isi.json', 'utf8')); assert.ok(uji['umrah-native.js'] && rilis['umrah-native.js']);
+  assert.ok(!/https?:\/\/\w/.test(uji['umrah.html'] + uji['umrah.css'] + uji['umrah.js'])); assert.match(uji['umrah.html'], /fonts\.css.*\n.*umrah-fonts\.css.*\n.*umrah\.css/);
+  assert.ok(uji['umrah-fonts.css'].includes('600') && !uji['fonts.css'].includes('weight: 600'));
+  for (const [, f] of (uji['fonts.css'] + uji['umrah-fonts.css']).matchAll(/url\(([^)]+)\)/g)) assert.ok(existsSync(join('www-test', f)), f);
+});
 test('every letter and mark is covered by a bundled font range', () => {
   execFileSync('node', ['scripts/build.mjs', '--fake'], { stdio: 'pipe' });
   const css = readFileSync('www-test/fonts.css', 'utf8'), ranges = {};
@@ -236,5 +266,8 @@ test('every letter and mark is covered by a bundled font range', () => {
   const has = (f, c) => ranges[f].some(([a, b = a]) => c >= a && c <= b), miss = new Set();
   const see = (s, f) => { for (const ch of s || '') { const c = ch.codePointAt(0); if (c > 32 && !has(f, c) && !has('Amiri', c)) miss.add(f + ' ' + ch + ' U+' + c.toString(16)); } };
   for (const t of Object.values(pack().texts)) { see(t.ar + (t.arD || '') + (t.ar2 || ''), 'Amiri'); see(t.tr + (t.trD || '') + (t.tr2 || ''), 'Literata'); see(t.arti, 'Source Sans 3'); }
+  const u = JSON.parse(readFileSync('web/umrah-isi.json', 'utf8'));
+  for (const t of [...u.putaran, ...u.lintasan, u.hijau, ...Object.values(u.texts)]) { see(t.ar, 'Amiri'); see(t.tr, 'Literata'); see(t.arti + t.pill.ref + (t.pill.by || '') + (t.asal || ''), 'Source Sans 3'); }
+  for (const t of u.themes) { see(t.n, 'Literata'); see(t.contoh, 'Newsreader'); see(t.asal, 'Source Sans 3'); }
   assert.deepEqual([...miss], []);
 });
