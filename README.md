@@ -1,4 +1,4 @@
-# Miracle (working name), Android and iPhone test app
+# Jalur Langit, Android and iPhone test app
 
 The web test app, wrapped for Android and iPhone with Capacitor 8. Works offline, updates its texts without a new release, and has one dzikir pagi reminder.
 

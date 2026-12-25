@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>id</string>
 	<key>CFBundleDisplayName</key>
-        <string>Miracle</string>
+        <string>Jalur Langit</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

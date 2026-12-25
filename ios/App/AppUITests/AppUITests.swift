@@ -321,7 +321,7 @@ final class AppUITests: XCTestCase {
         func opens(_ page: String, _ name: String) {
             XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 30), "iPhone settings did not open: \(name)")
             let row = settings.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", page)).firstMatch
-            let title = settings.descendants(matching: .any).matching(NSPredicate(format: "label == 'Miracle' AND elementType IN %@", [XCUIElement.ElementType.navigationBar.rawValue, XCUIElement.ElementType.staticText.rawValue])).firstMatch
+            let title = settings.descendants(matching: .any).matching(NSPredicate(format: "label == 'Jalur Langit' AND elementType IN %@", [XCUIElement.ElementType.navigationBar.rawValue, XCUIElement.ElementType.staticText.rawValue])).firstMatch
             let there = row.waitForExistence(timeout: 10) && title.exists
             shot(name)
             print("SETTINGS \(name): settings opened; the app's own page \(there ? "appeared" : "NOT TESTED, the simulator does not have it")")
