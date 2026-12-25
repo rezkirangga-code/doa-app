@@ -23,7 +23,7 @@ Roll back: Actions > "Terbitkan isi doa" > Run workflow > write the older versio
 - `legal/` holds the privacy page and terms. App name, developer and contact email come from `app.config.json`. They are shown inside Pengaturan and published as `privasi.html` and `ketentuan.html` on GitHub Pages; Play Store needs the first address.
 
 ## Commands
-`npm ci` · `npm test` · `python3 test/walk.py` (browser walk) · `python3 test/tap.py` (a redraw never swallows a tap) · `python3 test/ramadan.py` (Ramadan, hour by hour) · `python3 test/idulfitri.py` (every calendar from 7 Feb to 13 March, about two minutes) · `python3 test/rilis.py` (the store version, and someone abroad) · `npm run sync` (build + copy into android/) · `npm run sync:ios` (the same for ios/)
+`npm ci` · `npm test` · `python3 test/walk.py` (browser walk) · `python3 test/tap.py` (a redraw never swallows a tap) · `python3 test/menu.py` (the menu never covers the main button, larger text, the phone on its side) · `python3 test/ramadan.py` (Ramadan, hour by hour) · `python3 test/idulfitri.py` (every calendar from 7 Feb to 13 March, about two minutes) · `python3 test/rilis.py` (the store version, and someone abroad) · `npm run sync` (build + copy into android/) · `npm run sync:ios` (the same for ios/)
 
 ## Version for the stores
 - `npm run sync:rilis` builds without the test tools ("Versi uji", "Coba waktu lain", "Catatan uji", the trial reminder, the log of reminders). It stops while `contact` in `app.config.json` is empty. Android refuses to build a release from anything else.
@@ -43,6 +43,11 @@ Roll back: Actions > "Terbitkan isi doa" > Run workflow > write the older versio
 - An app without the times `imsak` and `batasMakan` refuses a pack with Ramadan and keeps its old texts. Release the new app first, publish the texts after.
 - Idulfitri (`zakatfitrah`, `takbiran`, `pagiid`, `syawal`) is the day after the last fasting day of the chosen calendar. Not announced: day 30 shows no fasting items, and day 31 is Eid. Syawal is shown for 29 days. On the morning of Eid all times are shown as always; only the suggestion of shalat Dhuha waits until Dzuhur.
 - The label `atsar` (a report of a Companion) is new. An app that does not know it refuses the whole pack: release the app first here too.
+
+## Beranda and the menu
+- The "Sekarang" card comes first, with its button directly under the title, so that it can be touched as soon as the app opens. Anything new on Beranda goes below that card. Only a question that must be answered first, because the times are wrong until then, may stand above it.
+- On its side (up to 500 px high) the menu stands at the left edge, clear of the camera; the page moves over where the screen is narrow.
+- Android makes the text larger with the phone's setting; an iPhone leaves it as it is.
 
 ## Good to know
 - Reminders use inexact alarms on purpose. They are planned 30 days ahead and renewed each time the app opens.

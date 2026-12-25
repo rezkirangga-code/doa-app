@@ -19,6 +19,8 @@ jobs:
       - run: npm ci
       - name: Ketukan saat layar digambar ulang
         run: python3 -m venv /tmp/v && /tmp/v/bin/pip install -q playwright && /tmp/v/bin/python test/tap.py
+      - name: Menu tidak menutupi tombol utama
+        run: /tmp/v/bin/python test/menu.py
   # Each part runs on its own Mac at the same time. No signing: this app runs only in the simulator.
   uji:
     name: '${{ matrix.name }}'
