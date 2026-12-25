@@ -166,7 +166,7 @@ test('a newer app replaces an older download', async () => {
 });
 
 test('reminders fall between Subuh and sunrise, in all 514 places, in every month', () => {
-  assert.equal(CITIES.length, 514); assert.equal(new Set(CITIES.map(c => c.name)).size, 514);
+  assert.equal(CITIES.length, 516); assert.equal(new Set(CITIES.map(c => c.name)).size, 516); assert.equal(CITIES.filter(c => c.metode).length, 2);
   for (const city of CITIES) for (let m = 0; m < 12; m++) for (const after of [15, 30, 45]) {
     const [x] = planPagi({ engine: Engine, city, now: Date.UTC(2027, m, 20, 12), after, days: 2 }), t = Engine.milestones(city, x.day);
     assert.ok(x.at > t.subuh && x.at <= t.terbit - 15 * 60000, city.name);
@@ -218,7 +218,7 @@ test('last ten nights: before Isya but after Maghrib, or well before Subuh; fill
 test('location: nearest city in the phone\'s time zone, never a wrong zone', () => {
   const n = (lat, lon, tz) => nearest(CITIES, { lat, lon }, tz);
   for (const c of CITIES) { const x = n(c.lat + .003, c.lon - .003, c.tz); assert.ok([x.city, ...x.others].some(o => o.name === c.name), c.name); }
-  assert.equal(n(3.14, 101.69, 8), null, 'Kuala Lumpur'); assert.equal(n(1.35, 103.82, 8), null, 'Singapura'); assert.equal(n(21.4, 39.8, 3), null, 'Makkah');
+  assert.equal(n(3.14, 101.69, 8), null, 'Kuala Lumpur'); assert.equal(n(1.35, 103.82, 8), null, 'Singapura'); assert.equal(n(21.4, 39.8, 3).city.name, 'Makkah');
   assert.ok([n(-6.36, 106.83, 7).city, ...n(-6.36, 106.83, 7).others].some(c => c.name === 'Kota Depok'), 'Jagakarsa border');
   const m = (lat, lon, cur, no) => moved(CITIES, { lat, lon }, 7, cur, no)?.city.name;
   assert.equal(m(-6.92, 107.61, 'Jakarta Selatan'), 'Kota Bandung'); assert.equal(m(-6.92, 107.61, 'Jakarta Selatan', 'Kota Bandung'), undefined);
@@ -277,4 +277,28 @@ test('every letter and mark is covered by a bundled font range', () => {
   for (const t of [...u.putaran, ...u.lintasan, u.hijau, ...Object.values(u.texts)]) { see(t.ar, 'Amiri'); see(t.tr, 'Literata'); see(t.arti + t.pill.ref + (t.pill.by || '') + (t.asal || ''), 'Source Sans 3'); }
   for (const t of u.themes) { see(t.n, 'Literata'); see(t.contoh, 'Newsreader'); see(t.asal, 'Source Sans 3'); }
   assert.deepEqual([...miss], []);
+});
+
+test('Makkah and Madinah: never before the official Umm al-Qura time, at most two minutes after; Terbit and the eating limit never after', () => {
+  const official = JSON.parse(readFileSync('test/haramain.json', 'utf8')), key = ['subuh', 'terbit', 'dzuhur', 'ashar', 'maghrib', 'isya']; let n = 0;
+  for (const name of ['Makkah', 'Madinah']) {
+    const c = CITIES.find(x => x.name === name);
+    for (const [date, times] of Object.entries(official[name])) {
+      const day = Date.parse(date) / Engine.DAY, t = Engine.milestones(c, day), m = k => (t[k] + 3 * 3600000 - day * Engine.DAY) / 60000;
+      key.forEach((k, i) => { const late = (m(k) - times[i]) * (k === 'terbit' ? -1 : 1); n++; assert.ok(late >= 0 && late <= 2, `${name} ${date} ${k}: ${late}`); });
+      assert.ok(m('imsak') + 10 <= times[0], `${name} ${date}: eating limit after Fajr`);
+      const order = ['imsak', 'subuh', 'terbit', 'dhuha', 'dhuhaEnd', 'dzuhur', 'ashar', 'maghrib', 'isya', 'tengah', 'sepertiga'].map(k => t[k]); assert.ok(order.every((x, i) => !i || x > order[i - 1]), `${name} ${date}: order`);
+    }
+  }
+  assert.ok(n > 400);
+});
+
+test('Makkah and Madinah: found by location in the Saudi time zone only', () => {
+  const at = (lat, lon, tz) => nearest(CITIES, { lat, lon }, tz)?.city.name;
+  assert.equal(at(21.42, 39.83, 3), 'Makkah'); assert.equal(at(24.47, 39.61, 3), 'Madinah');
+  assert.equal(at(21.355, 39.984, 3), 'Makkah', 'Arafah'); assert.equal(at(24.414, 39.543, 3), 'Madinah', 'Bir Ali');
+  for (const [name, lat, lon] of [['Jeddah', 21.54, 39.17], ['Jeddah airport', 21.68, 39.16], ['Taif', 21.27, 40.42], ['Riyadh', 24.71, 46.67], ['Istanbul', 41.01, 28.98]]) assert.equal(at(lat, lon, 3), undefined, name);
+  assert.equal(at(21.42, 39.83, 7), undefined, 'phone still on Indonesian time');
+  const go = (lat, lon, tz, now) => moved(CITIES, { lat, lon }, tz, now)?.city.name;
+  assert.equal(go(24.47, 39.61, 3, 'Kota Bandung'), 'Madinah'); assert.equal(go(21.42, 39.83, 3, 'Madinah'), 'Makkah'); assert.equal(go(-6.92, 107.61, 7, 'Makkah'), 'Kota Bandung');
 });
