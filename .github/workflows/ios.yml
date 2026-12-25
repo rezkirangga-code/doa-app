@@ -1,7 +1,7 @@
 name: Aplikasi iPhone (simulator)
 on:
   push:
-    branches: [main, 'claude/**', ramadan]
+    branches: [main, 'claude/**']
     paths: ['ios/**', 'src/**', 'web/**', 'legal/**', 'scripts/**', 'package*.json', 'capacitor.config.json', '.github/workflows/ios.yml']
   workflow_dispatch:
 permissions:
