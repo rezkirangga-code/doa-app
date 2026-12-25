@@ -12,6 +12,14 @@ final class ReminderLog: NSObject, UNUserNotificationCenterDelegate {
     private let keepFor: TimeInterval = 14 * 24 * 60 * 60
     private var waiting: [(NotificationRouter) -> Void] = []
 
+    /// Only a test build keeps this log: the privacy page of a release does not mention it. "release" comes from scripts/build.mjs.
+    private let keeps: Bool = {
+        guard let url = Bundle.main.url(forResource: "config", withExtension: "json", subdirectory: "public"),
+              let data = try? Data(contentsOf: url),
+              let config = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return false }
+        return config["release"] as? Bool != true
+    }()
+
     /// Capacitor's own handler. A reminder that opened the app can come before it exists, so that tap waits here.
     weak var router: NotificationRouter? {
         didSet {
@@ -31,6 +39,7 @@ final class ReminderLog: NSObject, UNUserNotificationCenterDelegate {
     }
 
     private func record(_ shown: [UNNotification]) {
+        guard keeps else { return }
         var log = arrivals
         for one in shown where log[one.request.identifier] == nil {
             log[one.request.identifier] = (one.date.timeIntervalSince1970 * 1000).rounded()

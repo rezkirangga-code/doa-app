@@ -37,6 +37,14 @@ android {
     }
 }
 
+// A version for the store is only made from "npm run sync:rilis": without the test tools and with a contact address.
+tasks.configureEach { task ->
+    if (task.name == 'preReleaseBuild') task.doFirst {
+        def config = file('src/main/assets/public/config.json')
+        if (!config.exists() || !new groovy.json.JsonSlurper().parse(config).release) throw new GradleException('Jalankan dulu "npm run sync:rilis". Versi uji tidak boleh menjadi versi rilis.')
+    }
+}
+
 repositories {
     flatDir{
         dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'

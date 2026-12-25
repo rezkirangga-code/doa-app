@@ -21,6 +21,21 @@ calm() { # Waits until the Mac is at least half idle three times in a row, at mo
 xcrun simctl install "$SIM" "$APP" && xcrun simctl launch "$SIM" $ID > /dev/null; sleep 20; xcrun simctl terminate "$SIM" $ID
 calm 600
 
+# The first time the iPhone's own Settings app opens, it makes an index of itself. Interrupted in that, iOS ends it a while later
+# (0x2182bad2: a background task that did not finish in time), just when our app may be asking for it. So let it finish first, open and in front.
+# This only prepares the phone: the test itself presses our buttons twice, as before.
+settle_settings() {
+  local t=$(date +%s) a=0 b=0 last=-1 log=/tmp/settings-first.log
+  xcrun simctl launch "$SIM" com.apple.Preferences > /dev/null
+  while [ $(($(date +%s) - t)) -lt 300 ]; do
+    sleep 10
+    xcrun simctl spawn "$SIM" log show --last 6m --style compact --predicate 'process == "Preferences" AND category == "Search Indexing" AND eventMessage CONTAINS "Posting event"' > $log 2>/dev/null
+    a=$(grep -c DomainIndexingStarted $log); b=$(grep -c DomainIndexingCompleted $log)
+    [ "$a" -gt 0 ] && [ "$b" -ge "$a" ] && [ "$b" = "$last" ] && break; last=$b
+  done
+  echo "the iPhone's Settings did $b of $a parts of its first-time work in $(($(date +%s) - t)) s"
+}
+
 # GitHub loses the Mac when it is unreachable for long, so only the connections GitHub steers it with stay open
 # (the job's own, those of the machine's caretaker, and name lookup). Everything else is blocked, first of all the address the app gets its texts from.
 steering() {
@@ -45,8 +60,10 @@ online() {
 }
 
 FAIL=0
+# What the App Store looks for in an upload: privacy manifests, the answer about encryption.
+python3 scripts/ios-toko.py "$APP" "$BUILD/SourcePackages/checkouts" || { echo "FAIL the app is not ready for the App Store"; FAIL=1; }
 for T in "$@"; do
-  xcrun simctl uninstall "$SIM" $ID; xcrun simctl location "$SIM" set -7.57,110.82; calm 120
+  xcrun simctl uninstall "$SIM" $ID; xcrun simctl location "$SIM" set -7.57,110.82; [ "$T" = testPhoneSettings ] && settle_settings; calm 120
   unset TEST_RUNNER_OFFLINE; cp ios/App/App/public/release.json "$OUT/release.json"
   if [ "$T" = testContentUpdate ]; then echo '{"serial":0,"version":"lama","sha256":""}' > "$APP/public/release.json"; fi
   case "$T" in testFirstUse|testScreens|testDzikir|testNight) NONET=1;; *) NONET=0;; esac

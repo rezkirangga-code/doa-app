@@ -1,5 +1,5 @@
 {
-"versi":"2026-12-24.2",
+"versi":"2026-12-24.3",
 "sumber":"cahyadsn/wilayah (MIT), Kepmendagri 300.2.2-2430/2025; band dibaca dari jadwal Kemenag 2026",
 "kolom":["kode","nama","prov","ibukota","lat","lon","tz","elev","band","bandDicek"],
 "prov":{"11":"Aceh","12":"Sumatera Utara","13":"Sumatera Barat","14":"Riau","15":"Jambi","16":"Sumatera Selatan","17":"Bengkulu","18":"Lampung","19":"Kepulauan Bangka Belitung","21":"Kepulauan Riau","31":"Daerah Khusus Ibukota Jakarta","32":"Jawa Barat","33":"Jawa Tengah","34":"Daerah Istimewa Yogyakarta","35":"Jawa Timur","36":"Banten","51":"Bali","52":"Nusa Tenggara Barat","53":"Nusa Tenggara Timur","61":"Kalimantan Barat","62":"Kalimantan Tengah","63":"Kalimantan Selatan","64":"Kalimantan Timur","65":"Kalimantan Utara","71":"Sulawesi Utara","72":"Sulawesi Tengah","73":"Sulawesi Selatan","74":"Sulawesi Tenggara","75":"Gorontalo","76":"Sulawesi Barat","81":"Maluku","82":"Maluku Utara","91":"Papua","92":"Papua Barat","93":"Papua Selatan","94":"Papua Tengah","95":"Papua Pegunungan","96":"Papua Barat Daya"},
@@ -446,7 +446,7 @@
 ["75.01","Kab. Gorontalo","75","Limboto",0.629,122.9809,8,18,0,1],
 ["75.02","Kab. Boalemo","75","Tilamuta",0.5293,122.3475,8,13,0,1],
 ["75.03","Kab. Bone Bolango","75","Suwawa",0.5574,123.1439,8,58,0,1],
-["75.04","Kab. Pohuwato","75","Marisa",0.7055,121.7195,8,317,0,1],
+["75.04","Kab. Pohuwato","75","Marisa",0.43,121.92,8,317,0,1],
 ["75.05","Kab. Gorontalo Utara","75","Kwandang",0.7909,122.8687,8,11,0,1],
 ["75.71","Kota Gorontalo","75","Gorontalo",0.5319,123.0595,8,4,0,1],
 ["76.01","Kab. Pasangkayu","76","Pasangkayu",-1.1737,119.3772,8,7,0,1],

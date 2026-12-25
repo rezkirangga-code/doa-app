@@ -1,27 +1,119 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import vm from 'node:vm';
 import { checkPack } from '../src/pack.js';
 import { contentStore } from '../src/update.js';
-import { planPagi, FIRST_ID } from '../src/plan.js';
+import { planPagi, planMalam, FIRST_ID } from '../src/plan.js';
 
 import { nearest, moved } from '../src/location.js';
 
 const text = readFileSync(new URL('../web/content.json', import.meta.url), 'utf8'), pack = () => JSON.parse(text);
 const sha = async t => createHash('sha256').update(t).digest('hex');
 execFileSync('node', ['scripts/build.mjs', '--fake'], { stdio: 'pipe' });
+execFileSync('node', ['scripts/build.mjs', '--fake', '--release'], { stdio: 'pipe', env: { ...process.env, TEST_CONTACT: 'uji@example.com' } });
 const { Engine, CITIES } = vm.runInThisContext(['adhan.umd.min.js', 'engine.js'].map(f => readFileSync('www-test/' + f, 'utf8')).join('\n;') + '\n;({ Engine, CITIES })');
 
+const all = dir => Object.fromEntries(readdirSync(dir, { withFileTypes: true }).filter(f => f.isFile()).map(f => [f.name, readFileSync(join(dir, f.name), 'utf8')]));
+test('a test build has every test tool, a release build has none', () => {
+  const uji = all('www-test'), rilis = all('www-test-rilis'), has = (www, w) => Object.keys(www).filter(f => www[f].includes(w));
+  assert.deepEqual(Object.keys(rilis), Object.keys(uji));
+  for (const w of ['Versi uji', 'versi uji', 'Coba waktu lain', 'Waktu contoh', 'atatan uji', 'Tulis catatan', 'Simpan catatan', 'Coba, muncul 1 menit lagi', 'Percobaan pengingat', 'Catatan pengingat', 'catatan pengingat', 'kemunculannya', 'remindtest', 'copylog', 'noteSheet', 'savenote', 'data-a="note"', 'data-a="time"', "round('note'"]) {
+    assert.ok(has(uji, w).length, `the test build lost: ${w}`); assert.deepEqual(has(rilis, w), [], `the release still has: ${w}`);
+  }
+  assert.ok(uji['privasi.txt'].includes('catatan kapan pengingat muncul') && !rilis['privasi.txt'].includes('kapan pengingat muncul'));
+  assert.ok(rilis['privasi.txt'].includes('“Laporkan kesalahan” membuka aplikasi email') && !uji['privasi.txt'].includes('Laporkan kesalahan'));
+  for (const www of [uji, rilis]) assert.ok(!/<!--|\{\{/.test(www['privasi.txt'] + www['ketentuan.txt']));
+  assert.ok(rilis['privasi.txt'].includes('mailto:uji@example.com'));
+  // Nothing else may disappear with them: every other action and screen of the app is still there, and the texts are the same.
+  const actions = t => Object.keys(new Function('s', `with (s) { return (${/const A = (\{[^]*?\n\});\n/.exec(t)[1]}); }`)(new Proxy({}, { has: () => true, get: (_, k) => k === Symbol.unscopables ? undefined : () => {} })));
+  const a = actions(uji['app.js']), b = actions(rilis['app.js']); assert.ok(a.length > 40);
+  assert.deepEqual(a.filter(x => !b.includes(x)), ['time', 'note', 'cat', 'savenote', 'delnote', 'copy']); assert.deepEqual(b.filter(x => !a.includes(x)), ['report']);
+  const names = t => [...t.matchAll(/^(?:async )?(?:function |const |let )(\w+)/gm)].map(x => x[1]); assert.ok(names(uji['app.js']).length > 60);
+  assert.deepEqual(names(uji['app.js']).filter(x => !names(rilis['app.js']).includes(x)), ['CATS', 'noteSheet']);
+  const plain = t => t.replaceAll('<a href="mailto:uji@example.com">uji@example.com</a>', '<mark>[email kontak, diisi sebelum rilis]</mark>');
+  for (const f of ['content.json', 'engine.js', 'app.css', 'native.css', 'icons.js', 'fonts.css', 'ketentuan.txt']) assert.equal(plain(rilis[f]), uji[f], f);
+  assert.equal(JSON.parse(rilis['config.json']).release, true); assert.equal(JSON.parse(uji['config.json']).release, undefined);
+});
+test('a release build stops without a contact address, a test build goes on', () => {
+  // In a copy, so the real settings and the real www/ stay as they are.
+  const dir = mkdtempSync(join(tmpdir(), 'rilis-')); for (const d of ['web', 'src', 'scripts', 'legal', 'public', 'test', 'package.json', 'app.config.json']) cpSync(d, join(dir, d), { recursive: true }); symlinkSync(join(process.cwd(), 'node_modules'), join(dir, 'node_modules'));
+  const cfg = JSON.parse(readFileSync('app.config.json', 'utf8')), run = (contact, args = ['--release'], env = {}) => {
+    writeFileSync(join(dir, 'app.config.json'), JSON.stringify({ ...cfg, contact }));
+    const r = spawnSync('node', ['scripts/build.mjs', ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, TEST_CONTACT: '', ...env } }); return { code: r.status, out: r.stdout + r.stderr };
+  };
+  for (const c of ['', ' ', 'belum ada', 'nama@', undefined]) { const r = run(c); assert.equal(r.code, 1, c); assert.match(r.out, /"contact" di app\.config\.json belum diisi/); assert.ok(!existsSync(join(dir, 'www'))); }
+  assert.equal(run('', ['--release'], { TEST_CONTACT: 'uji@example.com' }).code, 1, 'the address of the tests must never reach a real release');
+  assert.equal(run('', []).code, 0); assert.ok(readFileSync(join(dir, 'www/app.js'), 'utf8').includes('Versi uji'));
+  assert.equal(run('uji@example.com').code, 0); const www = all(join(dir, 'www')); assert.ok(!www['app.js'].includes('Versi uji') && www['native.js'].includes('uji@example.com'));
+  assert.ok(!readFileSync(join(dir, 'public/privasi.html'), 'utf8').includes('atatan uji'));
+});
+test('App Store: the privacy manifest and the answer about encryption are in the project, and still true', () => {
+  const ios = f => readFileSync('ios/App/' + f, 'utf8'), manifest = ios('App/PrivacyInfo.xcprivacy'), project = ios('App.xcodeproj/project.pbxproj');
+  assert.match(manifest, /<key>NSPrivacyTracking<\/key>\s*<false\/>/); assert.match(manifest, /<key>NSPrivacyCollectedDataTypes<\/key>\s*<array\/>/);
+  assert.deepEqual([...manifest.matchAll(/<string>(.*?)<\/string>/g)].map(x => x[1]), ['NSPrivacyAccessedAPICategoryUserDefaults', 'CA92.1']);
+  const id = /(\w{24}) \/\* PrivacyInfo\.xcprivacy in Resources \*\/ = /.exec(project)[1], resources = /504EC3021FED79650016851F \/\* Resources \*\/ = \{[^}]*\}/.exec(project)[0]; assert.ok(resources.includes(id));
+  assert.match(ios('App/Info.plist'), /<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/);
+  // The functions Apple wants a reason for, and encryption other than the system's HTTPS and a checksum: in our own code and in every plugin that goes into the app.
+  const files = (dir, ok) => readdirSync(dir, { withFileTypes: true, recursive: true }).filter(f => f.isFile() && ok.test(f.name) && !/\/[Tt]ests?\b|\/androidTest\b|\w+Tests\b/.test(f.parentPath)).map(f => [join(f.parentPath, f.name), readFileSync(join(f.parentPath, f.name), 'utf8')]);
+  const REASON = { UserDefaults: /UserDefaults/, boot: /systemUptime|mach_absolute_time/, files: /creationDate|modificationDate|contentModificationDate|NSFileCreationDate|NSFileModificationDate|\b[fl]?stat(at)?\(|getattrlist/, disk: /volumeAvailableCapacity|systemFreeSize|systemSize|statv?fs/, keyboard: /activeInputModes/ };
+  const CRYPTO = /CCCrypt|CCHmac|CryptoKit|SecKey|SecEncrypt|javax\.crypto|java\.security\.(Key|Signature)|subtle\.(encrypt|decrypt|sign|verify|importKey|deriveKey|deriveBits|generateKey|wrapKey)|crypto-js|libsodium|openssl/i;
+  const uses = src => Object.keys(REASON).filter(k => src.some(([, t]) => REASON[k].test(t)));
+  const own = files('ios/App/App', /\.swift$/); assert.deepEqual(uses(own), ['UserDefaults']);
+  const parts = Object.keys(JSON.parse(readFileSync('package.json', 'utf8')).dependencies), code = [...files('src', /\.js$/), ...files('web', /\.(js|html)$/), ...own, ...files('android/app/src/main', /\.java$/)];
+  for (const p of parts) {
+    const src = files('node_modules/' + p, /\.(swift|m|mm|h|java|kt)$/), has = files('node_modules/' + p, /\.xcprivacy$/).length; code.push(...src);
+    if (/\/(android|core)$/.test(p)) continue;
+    assert.ok(src.some(([f]) => f.endsWith('.swift')), p); if (p === '@capacitor/ios') assert.ok(has >= 2, 'Capacitor and Cordova bring their own manifest'); else if (uses(src.filter(([f]) => !/\.(java|kt)$/.test(f))).length) assert.ok(has, `${p} needs a manifest`);
+  }
+  assert.ok(code.length > 100); assert.deepEqual(code.filter(([, t]) => CRYPTO.test(t)).map(x => x[0]), []);
+});
+
+test('App Store: the check on the built iPhone app finds what is missing', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'app-')), app = join(dir, 'App.app'), src = join(dir, 'paket'), manifest = readFileSync('ios/App/App/PrivacyInfo.xcprivacy', 'utf8'), info = readFileSync('ios/App/App/Info.plist', 'utf8');
+  const good = () => { for (const f of ['Capacitor', 'Cordova']) { mkdirSync(join(app, `Frameworks/${f}.framework`), { recursive: true }); writeFileSync(join(app, `Frameworks/${f}.framework/PrivacyInfo.xcprivacy`), manifest); }
+    writeFileSync(join(app, 'PrivacyInfo.xcprivacy'), manifest); writeFileSync(join(app, 'Info.plist'), info); mkdirSync(join(src, 'lokasi'), { recursive: true }); writeFileSync(join(src, 'lokasi/a.swift'), 'let x = 1'); };
+  const run = () => spawnSync('python3', ['scripts/ios-toko.py', app, src], { encoding: 'utf8' });
+  good(); assert.equal(run().status, 0, run().stdout);
+  const wrong = { 'manifest is inside': () => rmSync(join(app, 'PrivacyInfo.xcprivacy')), 'the same as in the project': () => writeFileSync(join(app, 'PrivacyInfo.xcprivacy'), manifest.replace('<false/>', '<true/>')), 'CA92.1': () => writeFileSync(join(app, 'PrivacyInfo.xcprivacy'), manifest.replace('CA92.1', '1C8F.1')),
+    'answer about encryption': () => writeFileSync(join(app, 'Info.plist'), info.replace('ITSAppUsesNonExemptEncryption', 'X')), 'Cordova brings': () => rmSync(join(app, 'Frameworks/Cordova.framework/PrivacyInfo.xcprivacy')), 'needs a manifest for UserDefaults': () => writeFileSync(join(src, 'lokasi/a.swift'), 'UserDefaults.standard') };
+  for (const [say, f] of Object.entries(wrong)) { good(); f(); const r = run(); assert.equal(r.status, 1, say); assert.ok(r.stdout.split('\n').some(l => l.startsWith('error:') && l.includes(say)), say + '\n' + r.stdout + r.stderr); }
+});
 test('the current texts pass the check', () => assert.deepEqual(checkPack(pack()), []));
 test('a pack with something missing is refused', () => {
   const cases = [p => { p.texts['ayat-kursi'].ar = ' '; }, p => { p.texts.tasbih.tr = ''; }, p => { p.texts.tahmid.arti = ''; }, p => { p.flows.pr.screens.find(s => s.pill).pill.ref = ''; }, p => { p.flows.pr.screens.find(s => s.pill).pill.grade = ''; }, p => { delete p.texts.istighfar; }, p => { delete p.flows.tidur; }, p => { delete p.flows.iqamah; }, p => { p.flows.fajar.screens[0].pill.ref = ''; }, p => { p.flows.tahajud.screens[0].info.times = [['Mulai', 'siang']]; }, p => { p.format = 2; }, p => { p.version = 'baru'; }, p => { p.flows.pr.screens[4].ilmu = ''; }];
   cases.forEach((f, i) => { const p = pack(); f(p); assert.ok(checkPack(p).length, 'case ' + i); });
   for (const x of [null, [], {}, 'x']) assert.ok(checkPack(x).length);
+});
+
+test('Ramadan in a pack is optional, but never half', () => {
+  const plain = p => { for (const k of ['ramsahur', 'puasa', 'berbuka', 'tuanrumah', 'qadar', 'zakatfitrah', 'takbiran', 'pagiid', 'syawal']) delete p.flows[k]; delete p.ramadan; delete p.kalender; return p; };
+  assert.deepEqual(checkPack(plain(pack())), []);
+  const screen = (o = {}) => ({ kind: 'amalan', title: 'x', ilmu: 'x', ilmuPill: { type: 'sahih', grade: 'Sahih', ref: 'x 1' }, pill: { type: 'sahih', grade: 'Sahih', ref: 'x 1' }, info: { times: [['Imsak', 'imsak'], ['Batas makan', 'batasMakan']], lines: ['x'] }, sheet: { text: 'x', book: 'x' }, stepNo: 1, stepTotal: 1, ...o });
+  const full = (f = () => {}) => { const p = plain(pack()); p.ramadan = { awal: '2027-02-08', akhir: null, pasti: false }; for (const k of ['ramsahur', 'puasa', 'berbuka', 'tuanrumah', 'qadar']) p.flows[k] = { name: k, screens: [screen()] }; f(p); return checkPack(p); };
+  assert.deepEqual(full(), []);
+  for (const akhir of ['2027-03-08', '2027-03-09']) assert.deepEqual(full(p => { p.ramadan = { awal: '2027-02-08', akhir, pasti: true }; }), []);
+  const bad = [p => { p.ramadan.awal = '2027-02-30'; }, p => { p.ramadan.awal = '8 Feb'; }, p => { p.ramadan.akhir = '2027-03-07'; }, p => { p.ramadan.akhir = '2027-03-10'; }, p => { p.ramadan.akhir = 'nanti'; }, p => { delete p.ramadan.pasti; }, p => { delete p.flows.qadar; }, p => { delete p.flows.berbuka.screens[0].ilmu; }, p => { p.flows.berbuka.screens[0].tunggu = 'buka'; }, p => { p.flows.berbuka.screens[0].lebih = { judul: 'x', ringkas: 'x', isi: [] }; }, p => { p.flows.berbuka.screens[0].lebih = { judul: '', ringkas: 'x', isi: [{ t: 'x', d: 'x' }] }; }];
+  bad.forEach((f, i) => assert.ok(full(f).length, 'case ' + i));
+});
+test('Idulfitri in a pack: all four flows or none, and a report of a Companion names who judged it', () => {
+  const try_ = f => { const p = pack(); f(p); return checkPack(p); }, eid = ['zakatfitrah', 'takbiran', 'pagiid', 'syawal'];
+  assert.deepEqual(try_(p => eid.forEach(k => delete p.flows[k])), []);
+  for (const k of eid) { assert.ok(try_(p => { delete p.flows[k]; }).length, k); assert.ok(try_(p => { p.flows[k].screens = []; }).length, k); }
+  for (const f of [p => { p.flows.takbiran.screens[0].pill.grader = null; }, p => { p.flows.takbiran.screens[0].pill.grade = ''; }, p => { delete p.texts['takbir-hari-raya']; }, p => { delete p.flows.pagiid.screens[1].ilmuPill; }]) assert.ok(try_(f).length);
+  const pills = eid.flatMap(k => pack().flows[k].screens.flatMap(s => [s.pill, s.ilmuPill])).filter(x => x?.type === 'atsar'); assert.equal(pills.length, 5);
+});
+test('the calendars in a pack: real dates, 29 or 30 days or still open, and Kemenag the same as "ramadan"', () => {
+  const try_ = f => { const p = pack(); f(p); return checkPack(p); }, both = (p, x) => { Object.assign(p.ramadan, x); Object.assign(p.kalender[0], x); };
+  assert.deepEqual(pack().kalender.map(k => [k.id, k.awal, k.akhir]), [['kemenag', '2027-02-08', null], ['muhammadiyah', '2027-02-08', '2027-03-08']]);
+  for (const akhir of ['2027-03-08', '2027-03-09', null]) assert.deepEqual(try_(p => both(p, { akhir, pasti: true })), []);
+  assert.deepEqual(try_(p => { delete p.kalender; }), []);
+  const bad = [p => { p.kalender = []; }, p => { p.kalender = {}; }, p => { p.kalender[1].id = 'kemenag'; }, p => { p.kalender[1].nama = ''; }, p => { p.kalender[1].akhir = '2027-03-10'; }, p => { p.kalender[1].akhir = '2027-03-07'; }, p => { p.kalender[1].awal = '2027-02-30'; }, p => { delete p.kalender[1].pasti; }, p => { p.ramadan.akhir = '2027-03-09'; }, p => { p.kalender[0].akhir = '2027-03-09'; }, p => { p.kalender[0].pasti = true; }, p => { p.kalender.reverse(); }, p => { delete p.ramadan; }, p => { p.kalender[0] = null; }];
+  bad.forEach((f, i) => assert.ok(try_(f).length, 'case ' + i));
 });
 
 const memory = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k), m }; };
@@ -81,15 +173,17 @@ test('no prayer starts earlier than Kemenag, all 514 places', () => {
   const N = s => s.toUpperCase().replace(/[^A-Z]/g, ''), other = { 'KAB. KEPULAUAN SIAU TAGULANDANG BIARO': 'KAB. KEP. SIAU TAGULANDANG BIARO', 'KAB. OGAN KOMERING ILIR': 'KAB. OGAN KOMERING', 'KAB. MALUKU TENGGARA BARAT': 'KAB. KEPULAUAN TANIMBAR', 'KAB. MAMUJU UTARA': 'KAB. PASANGKAYU', 'KOTA JAKARTA': 'JAKARTA PUSAT' };
   for (const l of readFileSync('kota/uji-20-feb-2027.txt', 'utf8').trim().split('\n')) { const [n, t] = l.split('|'), k = kota.find(k => N(k[1]) === N(other[n] || n)); assert.ok(k, n); rows.push([k[1], '2027-02-20', t.split(' ')]); }
   assert.equal(new Set(rows.map(r => r[0])).size, 514);
-  const late = []; let checks = 0;
+  const late = []; let checks = 0, widest = 0;
   for (const [name, date, times] of rows) {
     const city = CITIES.find(c => c.name === name); assert.ok(city, name); assert.equal(times.length, 7);
     const got = Engine.kemenagDay(city, Date.parse(date) / 86400000);
-    keys.forEach((k, i) => { const min = Math.round((got[k] / 60000 + city.tz * 60) % 1440), d = min - (+times[i].slice(0, 2) * 60 + +times[i].slice(2)); checks++; if (k !== 'terbit') assert.ok(d >= 0, `${name} ${date} ${k} ${d}`); if (Math.abs(d) > 2) late.push(name); });
+    const limit = Math.round(((got.imsak + 10 * Engine.MIN) / 60000 + city.tz * 60) % 1440) - (+times[0].slice(0, 2) * 60 + +times[0].slice(2));
+    assert.ok(limit <= 0, `${name} ${date} eating limit ${limit}`); widest = Math.min(widest, limit);
+    keys.forEach((k, i) => { const min = Math.round((got[k] / 60000 + city.tz * 60) % 1440), d = min - (+times[i].slice(0, 2) * 60 + +times[i].slice(2)); checks++; if (k === 'terbit') assert.ok(d <= 0, `${name} ${date} terbit ${d}`); else assert.ok(d >= 0, `${name} ${date} ${k} ${d}`); if (Math.abs(d) > 2) late.push(name); });
   }
-   console.log(checks, 'times checked; more than 2 minutes off:', [...new Set(late)].join(', ') || 'none');
-  // Known: Kemenag seems to use another reference point for these four. Late, never early.
-  assert.deepEqual([...new Set(late)].sort(), ['Kab. Empat Lawang', 'Kab. Konawe Kepulauan', 'Kab. Nias Utara', 'Kab. Pohuwato']);
+   console.log(rows.length, 'daily schedules,', checks, 'times checked; eating limit 0 to', -widest, 'minutes before the official Subuh; more than 2 minutes off:', [...new Set(late)].join(', ') || 'none');
+  // Known: the official times here fit a point further east. Our prayer starts stay 4 to 6 minutes later on purpose, never early.
+  assert.deepEqual([...new Set(late)].sort(), ['Kab. Empat Lawang', 'Kab. Konawe Kepulauan', 'Kab. Nias Utara']);
 });
 test('no reminder for a day already done, or a time already past', () => {
   const city = CITIES.find(c => c.name === 'Jakarta Selatan'), day = Math.floor((Date.UTC(2026, 11, 24, 0) + city.tz * 3600000) / Engine.DAY), sub = Engine.milestones(city, day).subuh;
@@ -101,6 +195,16 @@ test('iPhone keeps at most 64 waiting notifications: the plan and the trial remi
   for (const city of CITIES) for (let m = 0; m < 12; m++) {
     const plan = planPagi({ engine: Engine, city, now: Date.UTC(2027, m, 1, 12), after: 30 });
     assert.ok(plan.length + 1 <= 64, city.name); assert.equal(new Set(plan.map(x => x.id)).size, plan.length);
+  }
+});
+
+test('last ten nights: before Isya but after Maghrib, or well before Subuh; filled nights skipped; all fits on an iPhone', () => {
+  const first = Date.UTC(2027, 1, 27) / Engine.DAY, nights = Array.from({ length: 10 }, (_, i) => ({ d: first + i, n: 21 + i, fokus: 'x' })), now = Date.UTC(2027, 1, 26);
+  for (const city of CITIES) for (const at of ['isya', 'tarawih']) {
+    const plan = planMalam({ engine: Engine, city, now, nights, at }); assert.equal(plan.length, 10, city.name);
+    for (const x of plan) { const t = Engine.milestones(city, x.d); assert.ok(at === 'isya' ? x.at > t.maghrib && x.at < t.isya : x.at > t.isya && x.at < Engine.milestones(city, x.d + 1).subuh - 4 * 3600000, `${city.name} ${at}`); }
+    const pagi = planPagi({ engine: Engine, city, now, after: 30 }); assert.ok(plan.length + pagi.length + 1 <= 64); assert.equal(new Set([...plan, ...pagi].map(x => x.id)).size, plan.length + pagi.length);
+    assert.deepEqual(planMalam({ engine: Engine, city, now, nights, at, done: { [first + 2]: 1 } }).map(x => x.n), [21, 22, 24, 25, 26, 27, 28, 29, 30]);
   }
 });
 
