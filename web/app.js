@@ -18,7 +18,7 @@ let V = { view: 'beranda', shift: 0 }; // what is on screen
 const now = () => Date.now() + V.shift;
 const city = () => CITIES.find(c => c.name === P.city) || CITIES.find(c => c.name === FRESH.city);
 // The way back: the last Indonesian city is remembered as soon as Makkah or Madinah is chosen, in whatever way.
-const setCity = v => { if (diTanahSuci(v) && !diTanahSuci(P.city)) P.home = P.city; P.city = v; delete P.homeAsked; };
+const setCity = v => { if (P.onboarded && diTanahSuci(v) && !diTanahSuci(P.city)) P.home = P.city; P.city = v; delete P.homeAsked; };
 const M = () => Engine.moment(city(), now());
 
 /* ---------- words and small parts ---------- */

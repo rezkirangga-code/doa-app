@@ -56,6 +56,10 @@ with sync_playwright() as pw:
                 a(p,'finishonb'); check(f'{n}: Beranda shows the city','Makassar' in p.inner_text('#app')); check(f'{n}: and says that it is not here',('Waktu ini masih untuk Kota Makassar. Pilih tempatmu sekarang.' if place=='Jeddah' else 'Waktu ini untuk Kota Makassar, bukan untuk tempatmu sekarang. Ikuti adzan dan jadwal masjid di sana.') in p.inner_text('#app'))
                 a(p,'atur'); a(p,'city'); c=city_list(p,n+', Pengaturan','luar-atur' if kind=='rilis' and place=='Cupertino' else 'x'); check(f'{n}, Pengaturan: back in Pengaturan with the city',c=='Kota Makassar' and p.inner_text('h1')=='Pengaturan')
                 p.context.close()
+            # Near the two mosques the location does find a city, with its own times.
+            for place,at in {'Makkah':[21.42,39.83],'Madinah':[24.47,39.61]}.items():
+                p=phone(b,kind,w,tz='Asia/Riyadh'); p.evaluate(f'__phone.loc="granted",__phone.at={at}'); a(p,'onb','bacaan'); a(p,'onb','kota'); a(p,'locate'); p.wait_for_selector('#layer .sheet'); s=p.inner_text('#layer'); check(f'{kind} {w}: the location finds {place}',f'{place}, Arab Saudi' in s,s)
+                p.locator('#layer .btn').first.click(); p.wait_for_timeout(200); a(p,'finishonb'); s=p.inner_text('#app'); check(f'{kind} {w}: {place} on Beranda, no warning',f'{place}, Arab Saudi' in s and p.locator('.luar').count()==0,s[:200]); check(f'{kind} {w}: no home city that was never chosen','home' not in json.loads(p.evaluate('localStorage.getItem("doa-uji-1")'))); p.context.close()
             for why,set_ in {'refused':'__phone.answer="denied"','not found':'__phone.loc="granted"'}.items():
                 p=phone(b,kind,w); p.evaluate(set_); a(p,'onb','bacaan'); a(p,'onb','kota'); a(p,'locate'); p.wait_for_selector('#layer .sheet'); p.locator('#layer .btn',has_text='Pilih kota sendiri').click(); p.wait_for_timeout(100); r=rests(p)
                 check(f'{kind} {w}, location {why}: the list',len(r)>=1 and p.locator('#layer .sheet').count()==0,r); p.context.close()
