@@ -85,9 +85,9 @@ with sync_playwright() as pw:
     # announced: 30 days, or 29 days
     p=phone('2027-03-09T04:00',akhir='2027-03-09',pasti=True); eq(card(p),'Sahur'); has(text(p),'Ramadan · malam ke-30'); no(text(p),'Perkiraan','Menunggu')
     p=phone('2027-03-08T18:25',akhir='2027-03-08',pasti=True); eq(card(p),'Berbuka'); no(text(p),'Ramadan'); p=phone('2027-03-08T20:00',akhir='2027-03-08',pasti=True); no(text(p),'Ramadan','Lailatul Qadar'); no(' '.join(path(p)),'Berbuka','Lailatul')
-    # 11 Mar: nothing left, not even the setting
+    # from the night of Id on: nothing of Ramadan is left; the calendar stays in Pengaturan for Syawal (test/idulfitri.py)
     for d in ('2027-03-11T04:00','2027-03-11T18:25','2027-03-11T20:30','2027-03-10T04:00'):
-        p=phone(d); no(text(p),'Ramadan','Syawal','Berbuka','Lailatul','Tidak puasa'); no(' '.join(path(p)),'Berbuka','Saat berpuasa','Lailatul'); p.click('[data-a=atur]'); no(text(p),'Ramadan')
+        p=phone(d); no(text(p),'Ramadan','Syawal','Berbuka','Lailatul','Tidak puasa'); no(' '.join(path(p)),'Berbuka','Saat berpuasa','Lailatul'); p.click('[data-a=atur]'); has(text(p),'Kalender Hijriah')
     # "Kalender Hijriah": Kemenag unless the reader picks another; the last evening, the nights and the reminders follow the choice
     MUH={'kalender':'muhammadiyah'}
     p=phone('2027-03-08T20:00'); eq(label(p),'Malam ke-30'); p.click('[data-a=atur]'); has(text(p),'Kalender Hijriah','1 Ramadan: Senin, 8 Februari 2027 (perkiraan).','1 Syawal: menunggu pengumuman Kemenag, paling lambat Rabu, 10 Maret 2027.'); no(text(p),'Awal Ramadanku','Sehari lebih'); eq(p.get_attribute('[data-a=kalender][data-v=kemenag]','aria-pressed'),'true'); eq(p.inner_text('[data-a=kalender][data-v=kemenag]'),'Kemenag (bawaan)')

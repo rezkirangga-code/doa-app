@@ -5,7 +5,7 @@
 --now:rgba(255,255,255,.72);--now-line:rgba(107,119,83,.16);--primary:#6B7753;--on-primary:#fff;--current:#3C4231;--on-current:#fff;
 --soft:#DCDFCC;--tint:rgba(220,223,204,.55);--live:#A8322D;--calm:#5B6142;--track:rgba(35,40,28,.2);--window:rgba(107,119,83,.4);--sand:#D9BE8E;
 --nav:rgba(255,255,255,.92);--nav-on:#DCDFCC;--nav-idle:#5F634F;--sheet:#fff;--scrim:rgba(35,40,28,.4);--seg-on:#fff;
---sahih:#6B7753;--sahih-bg:#E3EBD9;--hasan:#3F7C7C;--hasan-bg:#DCEBEA;--quran:#22385A;--quran-bg:#E1E6EE;--pill-ink:#3C4231;--tick:#fff;
+--sahih:#6B7753;--sahih-bg:#E3EBD9;--hasan:#3F7C7C;--hasan-bg:#DCEBEA;--quran:#22385A;--quran-bg:#E1E6EE;--atsar:#7A5A3C;--atsar-bg:#EFE5D8;--pill-ink:#3C4231;--tick:#fff;
 --sky:linear-gradient(180deg,#BCC8BC 0%,#D8DDCF 42%,#F6F3E8 100%);
 --display:'Literata','Amiri',Georgia,serif;--ui:'Source Sans 3','Amiri',system-ui,sans-serif;--read:'Newsreader','Literata','Amiri',Georgia,serif;--arabic:'Amiri','Traditional Arabic',serif;--ar:1.625rem}
 [data-sky=siang]{--sky:linear-gradient(180deg,#C7D5D4 0%,#E2E6DA 42%,#F6F3E8 100%)}
@@ -17,7 +17,7 @@
 --primary:#D9BE8E;--on-primary:#23281C;--current:#D9BE8E;--on-current:#23281C;--soft:rgba(217,190,142,.16);--tint:rgba(217,190,142,.1);
 --live:#F0A08F;--calm:#D9BE8E;--track:rgba(255,255,255,.2);--window:rgba(230,200,94,.35);--sand:rgba(217,190,142,.55);
 --nav:#3C4231;--nav-on:#E6C85E;--nav-idle:#C9CDB5;--sheet:#23281C;--scrim:rgba(0,0,0,.5);--seg-on:rgba(217,190,142,.24);
---sahih:#A9B78F;--sahih-bg:rgba(169,183,143,.18);--hasan:#6FA3A3;--hasan-bg:rgba(111,163,163,.18);--quran:#8FA6CF;--quran-bg:rgba(143,166,207,.18);--pill-ink:#E8E5D6;--tick:#1A1F17}
+--sahih:#A9B78F;--sahih-bg:rgba(169,183,143,.18);--hasan:#6FA3A3;--hasan-bg:rgba(111,163,163,.18);--quran:#8FA6CF;--quran-bg:rgba(143,166,207,.18);--atsar:#C9A67E;--atsar-bg:rgba(201,166,126,.18);--pill-ink:#E8E5D6;--tick:#1A1F17}
 [data-ar=kecil]{--ar:1.4375rem}[data-ar=besar]{--ar:1.9375rem}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -107,7 +107,7 @@ nav button[aria-current]{background:var(--nav-on);color:#23281C}
 
 /* Steps */
 .pill{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px 0 6px;border-radius:14px;background:var(--g);color:var(--pill-ink);font-size:13px;white-space:nowrap}
-.pill b{font-weight:500}.sahih{--g:var(--sahih-bg);--sl:var(--sahih)}.hasan{--g:var(--hasan-bg);--sl:var(--hasan)}.quran{--g:var(--quran-bg);--sl:var(--quran)}
+.pill b{font-weight:500}.sahih{--g:var(--sahih-bg);--sl:var(--sahih)}.hasan{--g:var(--hasan-bg);--sl:var(--hasan)}.quran{--g:var(--quran-bg);--sl:var(--quran)}.atsar{--g:var(--atsar-bg);--sl:var(--atsar)}
 .src{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:44px;padding:0;border:0;background:none;text-align:start;font-size:13px;color:var(--text-2)}
 .src u{text-underline-offset:3px;text-decoration-color:var(--track)}
 .ilmu{background:var(--tint)}.ilmu p{font:300 18px/1.6 var(--read);color:var(--quote)}
@@ -118,6 +118,7 @@ nav button[aria-current]{background:var(--nav-on);color:#23281C}
 .tr{margin-top:12px;font:italic 400 16px/1.6 var(--display);color:var(--quote)}
 .arti{margin-top:8px;font-size:15px;line-height:1.6;color:var(--text-2)}
 .note{margin-top:10px;padding:10px 13px;border-radius:14px;background:var(--tint);font-size:14px;line-height:1.5;color:var(--quote)}
+.note+.src{margin-top:10px}
 .tap{align-self:center;width:172px;height:172px;margin:14px 0 6px;border-radius:50%;border:0;background:radial-gradient(closest-side,var(--sheet) calc(100% - 11px),transparent calc(100% - 10px)),conic-gradient(var(--primary) var(--p,0%),var(--soft) 0);display:flex;flex-direction:column;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none}
 .tap:active{scale:.98}.tap b{font:300 54px/1 var(--display);font-variant-numeric:tabular-nums}.tap span{font-size:15px;color:var(--text-2)}
 .hint{text-align:center}

@@ -3,13 +3,14 @@
 export const FORMAT = 1;
 
 const KINDS = ['read', 'adab', 'hajat', 'closing', 'amalan', 'divider'];
-const PILLS = ['sahih', 'hasan', 'quran', 'ulama'];
+const PILLS = ['sahih', 'hasan', 'quran', 'ulama', 'atsar'];
 // Flows the app opens by name.
 const FLOWS = ['h04r', 'h04l', 'h04l7', 'dhuha', 'pr', 'pl', 'er', 'el', 'tr', 'tl', 'tg', 'sendiri', 'tidur', 'gelisah', 'takut', 'marah', 'utang', 'rezeki', 'sakit', 'jenguk', 'musibah', 'ortu', 'keluarga', 'nikmat', 'tahajud', 'sahur', 'fajar', 'rawatib', 'jumat', 'iqamah'];
 // Screens quoted on the "Sekarang" card (FLOWINFO in app.js).
 const QUOTED = [['pr', 4], ['er', 0], ['h04r', 2], ['dhuha', 0], ['tidur', 0], ['tahajud', 0], ['sahur', 0], ['fajar', 0], ['jumat', 0]];
 const TIMES = ['malam', 'subuh', 'terbit', 'dhuha', 'dhuhaUtama', 'dhuhaEnd', 'dzuhur', 'ashar', 'maghrib', 'isya', 'tengah', 'sepertiga', 'imsak', 'batasMakan'];
 // Ramadan is optional. A pack that has it must have all of it.
+const EID = ['zakatfitrah', 'takbiran', 'pagiid', 'syawal'], EID_QUOTED = [['takbiran', 0], ['pagiid', 1]];
 const RAMADAN = ['ramsahur', 'puasa', 'berbuka', 'tuanrumah', 'qadar'], TEN = ['qadarsedang', 'qadarpenuh', 'qadardzikir', 'itikaf', 'siapqadar'], RAMADAN_QUOTED = ['ramsahur', 'berbuka', 'qadar'];
 
 const filled = v => typeof v === 'string' && v.trim() !== '';
@@ -36,6 +37,7 @@ export function checkPack(p) {
     if (!obj(v) || !PILLS.includes(v.type)) return bad.push(`${at}: derajat tidak dikenal`);
     need(filled(v.ref), `${at}: rujukan kosong`);
     if (v.type !== 'ulama') need(filled(v.grade), `${at}: derajat kosong`);
+    if (v.type === 'atsar') need(filled(v.grader), `${at}: penilai kosong`);
   };
   for (const k of FLOWS) need(Array.isArray(p.flows[k]?.screens) && p.flows[k].screens.length > 0, `flows.${k}: tidak ada`);
   for (const [k, f] of Object.entries(p.flows)) {
@@ -88,7 +90,10 @@ export function checkPack(p) {
     for (const x of Array.isArray(p.malam) ? p.malam : []) { const at = `malam.${x?.n}`; need(filled(x?.fokus) && filled(x?.kutipan), `${at}: judul atau kutipan kosong`); need(!!p.texts[x?.text], `${at}: bacaan "${x?.text}" tidak ada`); pill(x?.pill, `${at}.pill`); pill(x?.kutipanPill, `${at}.kutipanPill`); need(filled(x?.sheet?.text) && filled(x?.sheet?.book), `${at}: lembar sumber tidak lengkap`); }
     for (const k of TEN) need(Array.isArray(p.flows[k]?.screens) && p.flows[k].screens.length > 0, `flows.${k}: tidak ada`);
   }
-  for (const [k, i] of p.ramadan != null ? [...QUOTED, ...RAMADAN_QUOTED.map(k => [k, 0])] : QUOTED) { const s = p.flows[k]?.screens?.[i]; need(filled(s?.ilmu) && obj(s?.ilmuPill), `flows.${k}[${i}]: kutipan untuk Beranda tidak ada`); }
+  // Idulfitri: all four, or none; its date follows Ramadan's.
+  const id = EID.some(k => p.flows[k]);
+  if (id) { need(p.ramadan != null, 'Idulfitri: tanggal Ramadan tidak ada'); for (const k of EID) need(Array.isArray(p.flows[k]?.screens) && p.flows[k].screens.length > 0 && filled(p.flows[k].desc), `flows.${k}: tidak lengkap`); }
+  for (const [k, i] of [...QUOTED, ...(p.ramadan != null ? RAMADAN_QUOTED.map(k => [k, 0]) : []), ...(id ? EID_QUOTED : [])]) { const s = p.flows[k]?.screens?.[i]; need(filled(s?.ilmu) && obj(s?.ilmuPill), `flows.${k}[${i}]: kutipan untuk Beranda tidak ada`); }
   for (const k of ['selesai', 'dekat']) { const a = p.ayat?.[k]; need(arabic(a?.ar) && filled(a?.tr) && filled(a?.arti) && filled(a?.ref), `ayat.${k}: tidak lengkap`); }
   for (const k of ['guide', 'adab']) need(Array.isArray(p[k]) && p[k].length > 0 && p[k].every(g => filled(g.t) && filled(g.d) && filled(g.ref)), `${k}: tidak lengkap`);
   return bad;

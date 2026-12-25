@@ -23,7 +23,7 @@ Roll back: Actions > "Terbitkan isi doa" > Run workflow > write the older versio
 - `legal/` holds the privacy page and terms. App name, developer and contact email come from `app.config.json`. They are shown inside Pengaturan and published as `privasi.html` and `ketentuan.html` on GitHub Pages; Play Store needs the first address.
 
 ## Commands
-`npm ci` · `npm test` · `python3 test/walk.py` (browser walk) · `python3 test/tap.py` (a redraw never swallows a tap) · `python3 test/ramadan.py` (Ramadan, hour by hour) · `npm run sync` (build + copy into android/) · `npm run sync:ios` (the same for ios/)
+`npm ci` · `npm test` · `python3 test/walk.py` (browser walk) · `python3 test/tap.py` (a redraw never swallows a tap) · `python3 test/ramadan.py` (Ramadan, hour by hour) · `python3 test/idulfitri.py` (every calendar from 7 Feb to 13 March, about two minutes) · `npm run sync` (build + copy into android/) · `npm run sync:ios` (the same for ios/)
 
 ## iPhone
 - Actions > "Aplikasi iPhone (simulator)" builds without signing and uses the app like a person would, in three parts at the same time. Download `iphone-…` from the finished run for the pictures. The tests are in `ios/App/AppUITests/`, started by `scripts/ios-check.sh`.
@@ -35,6 +35,8 @@ Roll back: Actions > "Terbitkan isi doa" > Run workflow > write the older versio
 - Everything follows the calendar the reader chose in Pengaturan ("Kalender Hijriah"): `kalender` in `web/content.json`, each with `awal`, `akhir` (last fasting day, `null` until it is announced) and `pasti`. The first one, Kemenag, is where the app starts; `ramadan` must say the same (the check refuses a pack where they differ). After the announcement: correct the date in both places, set `pasti: true`, raise `version`, publish.
 - The eating limit is Imsak + 10 minutes. Never show Subuh for eating: it has a minute added, which is safe for praying only.
 - An app without the times `imsak` and `batasMakan` refuses a pack with Ramadan and keeps its old texts. Release the new app first, publish the texts after.
+- Idulfitri (`zakatfitrah`, `takbiran`, `pagiid`, `syawal`) is the day after the last fasting day of the chosen calendar. Not announced: day 30 shows no fasting items, and day 31 is Eid. Syawal is shown for 29 days.
+- The label `atsar` (a report of a Companion) is new. An app that does not know it refuses the whole pack: release the app first here too.
 
 ## Good to know
 - Reminders use inexact alarms on purpose. They are planned 30 days ahead and renewed each time the app opens.

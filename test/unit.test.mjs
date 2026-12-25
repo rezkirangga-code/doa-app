@@ -25,7 +25,7 @@ test('a pack with something missing is refused', () => {
 });
 
 test('Ramadan in a pack is optional, but never half', () => {
-  const plain = p => { for (const k of ['ramsahur', 'puasa', 'berbuka', 'tuanrumah', 'qadar']) delete p.flows[k]; delete p.ramadan; delete p.kalender; return p; };
+  const plain = p => { for (const k of ['ramsahur', 'puasa', 'berbuka', 'tuanrumah', 'qadar', 'zakatfitrah', 'takbiran', 'pagiid', 'syawal']) delete p.flows[k]; delete p.ramadan; delete p.kalender; return p; };
   assert.deepEqual(checkPack(plain(pack())), []);
   const screen = (o = {}) => ({ kind: 'amalan', title: 'x', ilmu: 'x', ilmuPill: { type: 'sahih', grade: 'Sahih', ref: 'x 1' }, pill: { type: 'sahih', grade: 'Sahih', ref: 'x 1' }, info: { times: [['Imsak', 'imsak'], ['Batas makan', 'batasMakan']], lines: ['x'] }, sheet: { text: 'x', book: 'x' }, stepNo: 1, stepTotal: 1, ...o });
   const full = (f = () => {}) => { const p = plain(pack()); p.ramadan = { awal: '2027-02-08', akhir: null, pasti: false }; for (const k of ['ramsahur', 'puasa', 'berbuka', 'tuanrumah', 'qadar']) p.flows[k] = { name: k, screens: [screen()] }; f(p); return checkPack(p); };
@@ -33,6 +33,13 @@ test('Ramadan in a pack is optional, but never half', () => {
   for (const akhir of ['2027-03-08', '2027-03-09']) assert.deepEqual(full(p => { p.ramadan = { awal: '2027-02-08', akhir, pasti: true }; }), []);
   const bad = [p => { p.ramadan.awal = '2027-02-30'; }, p => { p.ramadan.awal = '8 Feb'; }, p => { p.ramadan.akhir = '2027-03-07'; }, p => { p.ramadan.akhir = '2027-03-10'; }, p => { p.ramadan.akhir = 'nanti'; }, p => { delete p.ramadan.pasti; }, p => { delete p.flows.qadar; }, p => { delete p.flows.berbuka.screens[0].ilmu; }, p => { p.flows.berbuka.screens[0].tunggu = 'buka'; }, p => { p.flows.berbuka.screens[0].lebih = { judul: 'x', ringkas: 'x', isi: [] }; }, p => { p.flows.berbuka.screens[0].lebih = { judul: '', ringkas: 'x', isi: [{ t: 'x', d: 'x' }] }; }];
   bad.forEach((f, i) => assert.ok(full(f).length, 'case ' + i));
+});
+test('Idulfitri in a pack: all four flows or none, and a report of a Companion names who judged it', () => {
+  const try_ = f => { const p = pack(); f(p); return checkPack(p); }, eid = ['zakatfitrah', 'takbiran', 'pagiid', 'syawal'];
+  assert.deepEqual(try_(p => eid.forEach(k => delete p.flows[k])), []);
+  for (const k of eid) { assert.ok(try_(p => { delete p.flows[k]; }).length, k); assert.ok(try_(p => { p.flows[k].screens = []; }).length, k); }
+  for (const f of [p => { p.flows.takbiran.screens[0].pill.grader = null; }, p => { p.flows.takbiran.screens[0].pill.grade = ''; }, p => { delete p.texts['takbir-hari-raya']; }, p => { delete p.flows.pagiid.screens[1].ilmuPill; }]) assert.ok(try_(f).length);
+  const pills = eid.flatMap(k => pack().flows[k].screens.flatMap(s => [s.pill, s.ilmuPill])).filter(x => x?.type === 'atsar'); assert.equal(pills.length, 5);
 });
 test('the calendars in a pack: real dates, 29 or 30 days or still open, and Kemenag the same as "ramadan"', () => {
   const try_ = f => { const p = pack(); f(p); return checkPack(p); }, both = (p, x) => { Object.assign(p.ramadan, x); Object.assign(p.kalender[0], x); };

@@ -1,5 +1,5 @@
 {
- "version": "2026-12-25.2",
+ "version": "2026-12-25.3",
  "sheetRevision": 48,
  "ramadan": {
   "awal": "2027-02-08",
@@ -390,6 +390,16 @@
    "ar": "سُبْحَانَ الْمَلِكِ الْقُدُّوسِ",
    "tr": "Subḥānal-malikil-quddūs.",
    "arti": "Mahasuci Allah, Sang Raja Yang Mahakudus."
+  },
+  "takbir-hari-raya": {
+   "ar": "اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، لَا إِلَهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، وَلِلَّهِ الْحَمْدُ",
+   "tr": "Allāhu akbar, Allāhu akbar, lā ilāha illallāh, wallāhu akbar, Allāhu akbar, wa lillāhil-ḥamd.",
+   "arti": "Allah Mahabesar, Allah Mahabesar, tidak ada tuhan selain Allah, Allah Mahabesar, Allah Mahabesar, dan segala puji bagi Allah."
+  },
+  "ucapan-hari-raya": {
+   "ar": "تَقَبَّلَ اللَّهُ مِنَّا وَمِنْكَ",
+   "tr": "Taqabbalallāhu minnā wa minka.",
+   "arti": "Semoga Allah menerima dari kami dan darimu."
   }
  },
  "flows": {
@@ -7750,6 +7760,353 @@
      "stepNo": 3,
      "stepTotal": 3,
      "stepName": "Siapkan dari sekarang",
+     "first": true
+    }
+   ]
+  },
+  "zakatfitrah": {
+   "name": "Zakat fitrah",
+   "theme": "dhuha",
+   "desc": "Untuk apa, berapa, dan batas waktunya.",
+   "src": "Sahih · HR. Bukhari 1503",
+   "minutes": 2,
+   "screens": [
+    {
+     "kind": "amalan",
+     "title": "Zakat fitrah",
+     "ilmuKind": "tujuannya",
+     "ilmu": "Rasulullah ﷺ mewajibkan zakat fitrah untuk membersihkan orang yang berpuasa dari perkataan sia-sia dan kotor, dan sebagai makanan bagi orang miskin.",
+     "ilmuPill": {
+      "type": "hasan",
+      "grade": "Hasan",
+      "grader": "al-Albani",
+      "ref": "HR. Abu Dawud 1609"
+     },
+     "pill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": null,
+      "ref": "HR. Bukhari 1503"
+     },
+     "info": {
+      "lines": [
+       "Satu sha‘ kurma atau satu sha‘ jelai untuk setiap Muslim: laki-laki dan perempuan, anak-anak dan orang dewasa.",
+       "Di Indonesia biasanya dengan beras. Takaran dan nilainya ikuti ketentuan BAZNAS atau amil di daerahmu."
+      ],
+      "next": "Lanjut"
+     },
+     "sheet": {
+      "text": "Sahih (Bukhari); tujuannya: Hasan (al-Albani)",
+      "timing": "Ada dalil · sebelum shalat Id (Bukhari 1503)",
+      "virtue": "Ada dalil · membersihkan orang yang berpuasa (Abu Dawud 1609)",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": "Shahih al-Bukhari 1503 (Ibnu ‘Umar); Sunan Abu Dawud 1609 (Ibnu ‘Abbas)"
+     },
+     "stepNo": 1,
+     "stepTotal": 2,
+     "stepName": "Zakat fitrah",
+     "first": true
+    },
+    {
+     "kind": "amalan",
+     "title": "Sebelum shalat Id",
+     "ilmuKind": "batas waktunya",
+     "ilmu": "“Siapa yang menunaikannya sebelum shalat, itulah zakat yang diterima. Siapa yang menunaikannya setelah shalat, itu termasuk sedekah biasa.”",
+     "ilmuPill": {
+      "type": "hasan",
+      "grade": "Hasan",
+      "grader": "al-Albani",
+      "ref": "HR. Abu Dawud 1609"
+     },
+     "pill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": null,
+      "ref": "HR. Bukhari 1503"
+     },
+     "info": {
+      "lines": [
+       "Nabi ﷺ memerintahkan agar zakat fitrah ditunaikan sebelum orang-orang keluar untuk shalat Id.",
+       "Pada masa Ibnu ‘Umar, orang menunaikannya sehari atau dua hari sebelum Idulfitri (HR. Bukhari 1511)."
+      ]
+     },
+     "sheet": {
+      "text": "Sahih (Bukhari); Hasan (al-Albani)",
+      "timing": "Ada dalil · sebelum shalat Id (Bukhari 1503)",
+      "virtue": "Tidak diklaim",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": "Shahih al-Bukhari 1503 dan 1511 (Ibnu ‘Umar); Sunan Abu Dawud 1609 (Ibnu ‘Abbas)"
+     },
+     "stepNo": 2,
+     "stepTotal": 2,
+     "stepName": "Sebelum shalat Id",
+     "first": true
+    }
+   ]
+  },
+  "takbiran": {
+   "name": "Takbir Idulfitri",
+   "theme": "malam",
+   "desc": "Dari Maghrib malam Idulfitri sampai shalat Id.",
+   "src": "Qur'an · QS. Al-Baqarah 185",
+   "minutes": 2,
+   "screens": [
+    {
+     "kind": "read",
+     "title": "Takbir Idulfitri",
+     "sub": "Ulangi semampumu, tanpa target hitungan.",
+     "text": "takbir-hari-raya",
+     "ilmuKind": "perintah dalam ayat",
+     "ilmu": "“Hendaklah kamu mencukupkan bilangannya dan mengagungkan Allah atas petunjuk-Nya yang diberikan kepadamu agar kamu bersyukur.”",
+     "ilmuPill": {
+      "type": "quran",
+      "grade": "Qur'an",
+      "grader": null,
+      "ref": "QS. Al-Baqarah 185"
+     },
+     "pill": {
+      "type": "atsar",
+      "grade": "Sahih",
+      "grader": "al-Albani",
+      "ref": "Ibnu Mas‘ud · Ibnu Abi Syaibah 5697"
+     },
+     "note": "Bukan sabda Nabi ﷺ. Ini amalan sahabat dengan riwayat yang sahih, untuk hal yang lafaznya tidak ada dari Nabi ﷺ. Riwayatnya tentang hari Tasyriq; memakainya di Idulfitri adalah penerapan kami.",
+     "sheet": {
+      "text": "Atsar sahabat · Sahih (al-Albani); asy-Syatsri: sahih",
+      "timing": "Dasar takbir: QS. Al-Baqarah 185. Lafaz ini diriwayatkan untuk hari Tasyriq; pemakaian di Idulfitri: penerapan aplikasi",
+      "virtue": "Tidak diklaim",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": "Ibnu Mas‘ud: Mushannaf Ibnu Abi Syaibah 5697 (‘Awwamah) = 5769 (asy-Syatsri); al-Albani, Irwa' al-Ghalil 3/125"
+     },
+     "stepNo": 1,
+     "stepTotal": 1,
+     "stepName": "Takbir Idulfitri",
+     "first": true
+    }
+   ]
+  },
+  "pagiid": {
+   "name": "Pagi Idulfitri",
+   "theme": "subuh",
+   "desc": "Dari mandi dan makan kurma sampai pulang dari shalat Id.",
+   "src": "Sahih · HR. Bukhari 953",
+   "minutes": 5,
+   "screens": [
+    {
+     "kind": "amalan",
+     "title": "Mandi sebelum berangkat",
+     "pill": {
+      "type": "atsar",
+      "grade": "Sahih",
+      "grader": "an-Nawawi",
+      "ref": "Ibnu ‘Umar · Muwaththa' Malik 1/177"
+     },
+     "info": {
+      "lines": [
+       "Ibnu ‘Umar mandi pada hari Idulfitri sebelum berangkat ke tempat shalat.",
+       "Bukan sabda Nabi ﷺ. Ini amalan sahabat dengan riwayat yang sahih."
+      ],
+      "next": "Lanjut"
+     },
+     "sheet": {
+      "text": "Atsar sahabat · Sahih (an-Nawawi); sanadnya sahih (al-Arna'uth)",
+      "timing": "Ada atsar · sebelum berangkat",
+      "virtue": "Tidak diklaim",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": "Ibnu ‘Umar: Muwaththa' Malik, 10/2, jil. 1 hlm. 177"
+     },
+     "stepNo": 1,
+     "stepTotal": 6,
+     "stepName": "Mandi sebelum berangkat",
+     "first": true
+    },
+    {
+     "kind": "amalan",
+     "title": "Makan kurma dulu",
+     "ilmuKind": "amalan Nabi ﷺ",
+     "ilmu": "Pada hari Idulfitri, Rasulullah ﷺ tidak berangkat sebelum makan beberapa butir kurma.",
+     "ilmuPill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": null,
+      "ref": "HR. Bukhari 953"
+     },
+     "pill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": null,
+      "ref": "HR. Bukhari 1990"
+     },
+     "info": {
+      "lines": [
+       "Dalam tambahan riwayatnya, beliau memakannya dalam jumlah ganjil.",
+       "Hari ini tidak berpuasa. Nabi ﷺ melarang puasa pada hari Idulfitri."
+      ],
+      "next": "Lanjut"
+     },
+     "sheet": {
+      "text": "Sahih (Bukhari)",
+      "timing": "Ada dalil · sebelum berangkat (Bukhari 953)",
+      "virtue": "Tidak diklaim",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": "Shahih al-Bukhari 953 (Anas; jumlah ganjil: riwayat mu‘allaq di tempat yang sama); larangan puasa: Shahih al-Bukhari 1990 (‘Umar)"
+     },
+     "stepNo": 2,
+     "stepTotal": 6,
+     "stepName": "Makan kurma dulu",
+     "first": true
+    },
+    {
+     "kind": "read",
+     "title": "Takbir di perjalanan",
+     "sub": "Sampai imam datang.",
+     "text": "takbir-hari-raya",
+     "ilmuKind": "amalan sahabat",
+     "ilmu": "Pada hari Idulfitri, Ibnu ‘Umar mengeraskan takbir dalam perjalanan sampai tiba di tempat shalat, lalu terus bertakbir sampai imam datang.",
+     "ilmuPill": {
+      "type": "atsar",
+      "grade": "Sahih",
+      "grader": "al-Albani",
+      "ref": "Ibnu ‘Umar · ad-Daraquthni 1716"
+     },
+     "pill": {
+      "type": "atsar",
+      "grade": "Sahih",
+      "grader": "al-Albani",
+      "ref": "Ibnu Mas‘ud · Ibnu Abi Syaibah 5697"
+     },
+     "note": "Bukan sabda Nabi ﷺ. Ini amalan sahabat dengan riwayat yang sahih, untuk hal yang lafaznya tidak ada dari Nabi ﷺ.",
+     "sheet": {
+      "text": "Atsar sahabat · Sahih (al-Albani); asy-Syatsri: sahih",
+      "timing": "Ada atsar · dari berangkat sampai imam datang (Ibnu ‘Umar; al-Albani, Irwa' 650). Lafaznya diriwayatkan untuk hari Tasyriq",
+      "virtue": "Tidak diklaim",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": "Ibnu Mas‘ud: Mushannaf Ibnu Abi Syaibah 5697 (‘Awwamah) = 5769 (asy-Syatsri); al-Albani, Irwa' al-Ghalil 3/125"
+     },
+     "stepNo": 3,
+     "stepTotal": 6,
+     "stepName": "Takbir di perjalanan",
+     "first": true
+    },
+    {
+     "kind": "amalan",
+     "title": "Shalat Id",
+     "ilmuKind": "untuk semua",
+     "ilmu": "Ummu ‘Athiyyah berkata, para gadis dan perempuan yang sedang haid pun diperintahkan keluar pada hari raya. Mereka berada di belakang jamaah, ikut bertakbir dan berdoa, mengharap berkah hari itu.",
+     "ilmuPill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": null,
+      "ref": "HR. Bukhari 971"
+     },
+     "pill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": null,
+      "ref": "HR. Bukhari 964"
+     },
+     "info": {
+      "lines": [
+       "Dua rakaat. Nabi ﷺ tidak mengerjakan shalat lain sebelum dan sesudahnya.",
+       "Pulangnya, ambil jalan yang berbeda dari berangkat, seperti Nabi ﷺ (HR. Bukhari 986)."
+      ],
+      "next": "Sudah shalat, lanjut"
+     },
+     "sheet": {
+      "text": "Sahih (Bukhari)",
+      "timing": "Ada dalil · hari Idulfitri",
+      "virtue": "Ada dalil · berharap berkah hari itu (Bukhari 971)",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": "Shahih al-Bukhari 964 (Ibnu ‘Abbas), 971 (Ummu ‘Athiyyah), 986 (Jabir)"
+     },
+     "stepNo": 4,
+     "stepTotal": 6,
+     "stepName": "Shalat Id",
+     "first": true
+    },
+    {
+     "kind": "hajat",
+     "title": "Doamu sendiri",
+     "sub": "Sampaikan apa yang kamu inginkan kepada Allah, dengan bahasamu sendiri.",
+     "sheet": {
+      "text": "Doa dengan bahasamu sendiri",
+      "timing": "Ada dalil · ikut berdoa di hari raya (Bukhari 971)",
+      "virtue": "Tidak diklaim",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": "Shahih al-Bukhari 971 (Ummu ‘Athiyyah)"
+     },
+     "stepNo": 5,
+     "stepTotal": 6,
+     "stepName": "Doamu sendiri",
+     "first": true
+    },
+    {
+     "kind": "read",
+     "title": "Saling mendoakan",
+     "sub": "Diucapkan ketika bertemu.",
+     "text": "ucapan-hari-raya",
+     "ilmuKind": "amalan sahabat",
+     "ilmu": "Ketika bertemu di hari raya, para sahabat Nabi ﷺ saling mengucapkan ini.",
+     "pill": {
+      "type": "atsar",
+      "grade": "Sahih",
+      "grader": "al-Albani",
+      "ref": "Jubair bin Nufair · al-Mahamili 147"
+     },
+     "note": "Kepada banyak orang: «minnā wa minkum». Bukan sabda Nabi ﷺ. Ini amalan sahabat dengan riwayat yang sahih, untuk hal yang lafaznya tidak ada dari Nabi ﷺ.",
+     "sheet": {
+      "text": "Atsar sahabat · Sahih (al-Albani); hasan (Ibnu Hajar)",
+      "timing": "Ada atsar · ketika bertemu di hari raya",
+      "virtue": "Tidak diklaim",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": "Jubair bin Nufair: al-Mahamili, Shalat al-‘Idain 147; al-Albani, Tamam al-Minnah hlm. 354; Ibnu Hajar, Fath al-Bari 2/446"
+     },
+     "stepNo": 6,
+     "stepTotal": 6,
+     "stepName": "Saling mendoakan",
+     "first": true
+    }
+   ]
+  },
+  "syawal": {
+   "name": "Puasa enam hari Syawal",
+   "theme": "dhuha",
+   "desc": "Puasa sunnah setelah Ramadan, mulai 2 Syawal.",
+   "src": "Sahih · HR. Muslim 1164",
+   "minutes": 1,
+   "screens": [
+    {
+     "kind": "amalan",
+     "title": "Enam hari di bulan Syawal",
+     "ilmuKind": "keutamaan",
+     "ilmu": "“Siapa berpuasa Ramadan, lalu mengikutinya dengan enam hari di bulan Syawal, ia seperti berpuasa sepanjang tahun.”",
+     "ilmuPill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": null,
+      "ref": "HR. Muslim 1164"
+     },
+     "pill": {
+      "type": "sahih",
+      "grade": "Sahih",
+      "grader": null,
+      "ref": "HR. Bukhari 1990"
+     },
+     "info": {
+      "lines": [
+       "Hadits ini tidak menyebut hari tertentu. Jangan mulai pada 1 Syawal: Nabi ﷺ melarang puasa di hari Idulfitri."
+      ]
+     },
+     "sheet": {
+      "text": "Sahih (Muslim, Bukhari)",
+      "timing": "Ada dalil · bulan Syawal (Muslim 1164)",
+      "virtue": "Ada dalil · seperti puasa sepanjang tahun (Muslim 1164)",
+      "order": "Tidak diklaim · susunan aplikasi",
+      "book": "Shahih Muslim 1164 (Abu Ayyub); Shahih al-Bukhari 1990 (‘Umar)"
+     },
+     "stepNo": 1,
+     "stepTotal": 1,
+     "stepName": "Enam hari di bulan Syawal",
      "first": true
     }
    ]
