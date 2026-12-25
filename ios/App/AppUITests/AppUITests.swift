@@ -65,7 +65,16 @@ final class AppUITests: XCTestCase {
         return k.exists ? min(k.frame.minY - 50, size.height - safeBottom) : size.height - safeBottom
     }
 
+    /// Beranda draws itself again within the first seconds of every minute. A button asked about in that moment is
+    /// replaced under the question, and that stops the whole test, so wait until the new minute has been drawn.
+    func waitForMinute() {
+        let second = Calendar.current.component(.second, from: Date())
+        guard second >= 48 || second < 10, text("Harimu, langkah demi langkah").exists else { return }
+        Thread.sleep(forTimeInterval: Double((70 - second) % 60))
+    }
+
     func isClear(_ c: XCUIElement) -> Bool {
+        waitForMinute()
         guard c.exists else { return false }
         var f = c.frame
         // Asking a button that is being redrawn whether it can be touched stops the whole test: wait until it stands still.
