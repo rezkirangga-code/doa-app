@@ -8,7 +8,7 @@ class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory='www-test')); threading.Thread(target=srv.serve_forever,daemon=True).start()
 pack=json.load(open('web/content.json')); WIB=timezone(timedelta(hours=7)); errs=[]; ok=0
-SEEN='Subuh sudah masuk. Selamat berpuasa.'
+LIMIT='Batas makan sudah lewat. Selamat berpuasa.'; DAWN='Subuh sudah masuk. Selamat berpuasa.'
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
     def phone(when,city='Jakarta Selatan',width=390,saved=None,**ram):
@@ -47,15 +47,27 @@ with sync_playwright() as pw:
     p=phone('2027-02-08T04:00'); t=text(p); eq(card(p),'Sahur'); has(label(p),'batas makan 04.37'); has(count(p),'27 menit menuju Imsak'); has(t,'Ramadan · hari ke-1','Perkiraan. Menunggu pengumuman Kemenag.','Tidak puasa hari ini'); has(' '.join(path(p)),'Sahur','Saat berpuasa','Berbuka'); no(' '.join(path(p)),'Lailatul Qadar')
     p.click('.nowcard .btn'); has(text(p),'Makan sahur','Sampai kapan boleh makan?','Niat puasa'); p.click('[data-a=begin]'); has(text(p),'Imsak','04.27','Batas makan','04.37'); no(text(p),'04.39')
     # the limit passes while sahur is open: it closes by itself
-    at(p,'2027-02-08T04:36:20'); eq(p.locator('.flow').count(),1); at(p,'2027-02-08T04:37:00'); eq(p.locator('.flow').count(),0); has(p.inner_text('#layer'),SEEN); p.click('#layer .btn'); no(text(p),'Lanjutkan sahur')
+    at(p,'2027-02-08T04:36:20'); eq(p.locator('.flow').count(),1); at(p,'2027-02-08T04:37:00'); eq(p.locator('.flow').count(),0); has(p.inner_text('#layer'),LIMIT); no(p.inner_text('#layer'),'Subuh sudah masuk'); p.click('#layer .btn'); no(text(p),'Lanjutkan sahur')
     p=phone('2027-02-08T04:36'); eq(card(p),'Sahur'); has(count(p),'1 menit menuju batas makan')
     p=phone('2027-02-08T04:28'); has(count(p),'9 menit menuju batas makan')
-    p=phone('2027-02-08T04:38'); assert card(p)!='Sahur'; has(count(p),'menuju Subuh'); eq(opened(p,'ramsahur'),SEEN)
+    p=phone('2027-02-08T04:38'); assert card(p)!='Sahur'; has(count(p),'menuju Subuh'); eq(opened(p,'ramsahur'),LIMIT)
+    # between the limit and the Subuh the app shows (04.39) it never says that Subuh is in; from 04.39 it does
+    clock=lambda p,t: p.clock.set_system_time(datetime.fromisoformat('2027-02-08T'+t).replace(tzinfo=WIB))
+    for when,says,never in (('04:37:00',LIMIT,DAWN),('04:38:00',LIMIT,DAWN),('04:38:50',LIMIT,DAWN),('04:39:00',DAWN,LIMIT),('04:50:00',DAWN,LIMIT)):
+        p=phone('2027-02-08T'+when); has(text(p),'04.39'); eq(opened(p,'ramsahur'),says)
+        # the same when sahur is about to be started, when it is open, and when the phone slept with it open
+        for how in ('start','next','slept'):
+            p=phone('2027-02-08T04:30'); p.click('.nowcard .btn')
+            if how=='start': clock(p,when); p.click('[data-a=begin]')
+            else: p.click('[data-a=begin]'); clock(p,when); p.click('#next') if how=='next' else p.evaluate('document.dispatchEvent(new Event("visibilitychange"))')
+            has(p.inner_text('#layer'),says); no(p.inner_text('#layer'),never)
     p=phone('2027-02-08T03:10'); assert card(p)!='Sahur'; eq(opened(p,'ramsahur'),'')
     # sahur done: the card goes, the end page suggests istighfar
     p=phone('2027-02-08T03:40'); p.click('.nowcard .btn'); p.click('[data-a=begin]'); [p.click('#next') for _ in range(3)]; has(text(p),'Alhamdulillah','Istighfar waktu sahur'); p.click('[data-a=go]'); assert card(p)!='Sahur'
     # 8 Feb 18.05 and 18.21
     p=phone('2027-02-08T18:05'); assert card(p)!='Berbuka'; eq(opened(p,'berbuka'),''); p.click('[data-a=begin]'); n=p.locator('#next'); eq(n.inner_text(),'Tunggu Maghrib · 18.21'); eq(n.is_disabled(),True)
+    # Maghrib comes in while a button is pressed: the tap works
+    q=phone('2027-02-08T18:20:30'); opened(q,'berbuka'); q.click('[data-a=begin]'); z=q.locator('[data-a=exit]').first.bounding_box(); q.mouse.move(z['x']+20,z['y']+20); clock(q,'18:20:58'); q.mouse.down(); q.clock.run_for(10000); eq(q.locator('#next').is_disabled(),True); q.mouse.up(); has(q.inner_text('#layer'),'Berhenti di sini?'); q.clock.run_for(6000); eq(q.locator('#next').is_disabled(),False)
     at(p,'2027-02-08T18:20:30'); eq(n.is_disabled(),True); at(p,'2027-02-08T18:21:00'); eq(n.inner_text(),'Sudah berbuka, lanjut'); eq(n.is_disabled(),False); p.click('#next')
     d=p.locator('details.lebih'); eq(d.locator('p').first.is_visible(),False); d.locator('summary').click(); has(text(p),'Kenapa doa ini tidak ditampilkan?','Yang kami tampilkan'); p.click('#next'); p.click('#next'); has(text(p),'Berbuka di rumah orang lain? Doakan tuan rumah'); p.click('[data-v=tuanrumah]'); p.click('[data-a=begin]'); has(text(p),'Doa untuk tuan rumah'); p.click('#next'); has(text(p),'Alhamdulillah')
     p=phone('2027-02-08T18:21'); eq(card(p),'Berbuka'); p=phone('2027-02-08T18:42'); assert card(p)!='Berbuka'; p=phone('2027-02-08T18:12'); eq(card(p),'Berbuka')
@@ -99,11 +111,11 @@ with sync_playwright() as pw:
                 p.click('#next')
             has(text(p),'Alhamdulillah'); fits('selesai'); pic(p,f'{w}-{v}-9-selesai') if v in('ramsahur','berbuka') else None
             if v=='berbuka': p.click('[data-v=tuanrumah]'); p.click('[data-a=begin]'); fits('tuanrumah'); pic(p,f'{w}-tuanrumah'); p.click('#next')
-        for name,when,do in (('0436','2027-02-08T04:36',''),('1805-tunggu','2027-02-08T18:05','berbuka'),('0200-malam27','2027-03-06T02:00',''),('8mar-2000','2027-03-08T20:00',''),('atur','2027-02-08T10:00','atur'),('0438','2027-02-08T04:37:30','ramsahur')):
+        for name,when,do in (('0436','2027-02-08T04:36',''),('1805-tunggu','2027-02-08T18:05','berbuka'),('0200-malam27','2027-03-06T02:00',''),('8mar-2000','2027-03-08T20:00',''),('atur','2027-02-08T10:00','atur'),('0438','2027-02-08T04:38','ramsahur'),('0439','2027-02-08T04:39','ramsahur')):
             p=phone(when,width=w)
             if do=='atur': p.click('[data-a=atur]'); fits('atur')
             elif do: opened(p,do); p.click('[data-a=begin]') if p.locator('[data-a=begin]').count() else None
-            if name=='0438': p.wait_for_timeout(100); out and p.screenshot(path=f'{out}/{w}-{name}.png')
+            if name in('0438','0439'): p.wait_for_timeout(100); out and p.screenshot(path=f'{out}/{w}-{name}.png')
             else: pic(p,f'{w}-{name}')
     b.close()
 print('checks passed:',ok); print('errors:',errs); sys.exit(bool(errs))

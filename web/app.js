@@ -74,13 +74,14 @@ function closedNow(o, m = M()) {
   if (!['tuanrumah', 'qadar', ...FASTING].includes(o)) return '';
   if (!ramadan(m)) return 'Belum waktunya';
   if (o === 'tuanrumah') return '';
-  if (o === 'ramsahur' && now() >= eatingLimit(m.times) && now() < m.times.maghrib) return DAWN;
+  if (o === 'ramsahur' && now() >= eatingLimit(m.times) && now() < m.times.maghrib) return now() < m.times.subuh ? LIMIT : DAWN;
   const x = ramadanItems(m)[o]; if (!x) return 'Belum waktunya';
   return now() < x.open[0] ? `Bisa dibuka mulai pukul ${hm(x.open[0])}` : now() >= x.open[1] ? 'Waktunya sudah lewat' : '';
 }
-const DAWN = 'Subuh sudah masuk. Selamat berpuasa.';
+// The eating limit comes a few minutes before the Subuh the app shows; until then it does not say that Subuh is in.
+const LIMIT = 'Batas makan sudah lewat. Selamat berpuasa.', DAWN = 'Subuh sudah masuk. Selamat berpuasa.', sahurOver = t => t === LIMIT || t === DAWN;
 // Sahur closes by itself when the eating limit passes.
-function endSahur() { P.resume = null; save(); go('beranda'); sheet('Sahur', `<p>${DAWN}</p><button class="btn" data-a="close">Tutup</button>`); }
+function endSahur() { const t = closedNow('ramsahur'); P.resume = null; save(); go('beranda'); sheet('Sahur', `<p>${t}</p><button class="btn" data-a="close">Tutup</button>`); }
 
 /* ---------- the day ---------- */
 // flow: which guided steps an item opens. "soon": its page is not ready, so the app shows no claim for it.
@@ -380,7 +381,7 @@ const A = {
   tick(v) { const x = harian(M()).find(y => y.id === v); V.prayer = null; mark(v, x.st !== 'done'); draw(); },
   open(v) { const no = closedNow(v); if (no) return toast(no); const home = ['beranda', 'harian', 'doa'].includes(V.view) ? V.view : 'beranda'; go('pilih', { open: v, home, level: P.level, mode: 'Terpandu', prayer: v === 'h04' ? prayerNow(M()) : null }); },
   lvl(v) { V.level = v; draw(); }, mode(v) { V.mode = v; draw(); }, prayer(v) { V.prayer = v; draw(); },
-  begin() { const f = flowKey(V.open), no = closedNow(f); if (no) return no === DAWN ? endSahur() : toast(no); P.started = true; go('langkah', { flow: f, idx: 0, count: 0, rep: 1, ilmu: false, qd: f === 'qadar' ? nightDay(M()) : null }); keep(); },
+  begin() { const f = flowKey(V.open), no = closedNow(f); if (no) return sahurOver(no) ? endSahur() : toast(no); P.started = true; go('langkah', { flow: f, idx: 0, count: 0, rep: 1, ilmu: false, qd: f === 'qadar' ? nightDay(M()) : null }); keep(); },
   resume() { const r = P.resume; go('langkah', { flow: r.flow, open: r.open, prayer: r.prayer, idx: r.idx, count: r.count || 0, rep: 1, home: 'beranda', ilmu: false, qd: r.qd }); },
   nofast() { const m = M(); P.skip = { day: m.day, until: m.times.maghrib }; if (FASTING.includes(P.resume?.flow)) P.resume = null; save(); draw(true); }, fast() { P.skip = null; save(); draw(); },
   awal(v) { P.awal = +v; save(); draw(); },
@@ -411,7 +412,7 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1); if (P.o
 // Keep the clock honest without disturbing someone who is reading.
 function tick() {
   // Sahur ends at the eating limit; "Tunggu Maghrib" opens at Maghrib.
-  if (C && V.view === 'langkah') { if (V.flow === 'ramsahur' && closedNow('ramsahur') === DAWN) { close(); endSahur(); } else { const s = C.flows[V.flow].screens[V.idx]; if (s.tunggu && document.getElementById('next')?.disabled && now() >= at(M(), s.tunggu)) draw(); } }
+  if (C && V.view === 'langkah') { if (V.flow === 'ramsahur' && sahurOver(closedNow('ramsahur'))) { close(); endSahur(); } else { const s = C.flows[V.flow].screens[V.idx]; if (s.tunggu && document.getElementById('next')?.disabled && now() >= at(M(), s.tunggu)) draw(); } }
   if (C && V.view === 'beranda' && !layer.innerHTML && Math.floor(now() / MIN) !== drawn) { const y = document.getElementById('times')?.scrollLeft; draw(); const t = document.getElementById('times'); if (t && y != null) t.scrollLeft = y; }
 }
 setInterval(() => whenFree(tick), 5000);
