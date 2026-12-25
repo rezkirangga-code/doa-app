@@ -47,17 +47,23 @@ const writeLog = l => { try { localStorage.setItem(LOGKEY, JSON.stringify(l)); }
 const wanted = () => (P.remind?.on ? { after: AFTER.includes(P.remind.after) ? P.remind.after : 30 } : null);
 const wantedNight = () => (P.remindNight?.on ? { at: NIGHT_AT[P.remindNight.at] ? P.remindNight.at : 'tarawih' } : null);
 
+// From the day of departure nothing is planned with an Indonesian city: the app may not be opened before it would ring at night there.
+// Opened in Indonesia on a later day, the journey is over and the date no longer counts.
+function until() {
+  const d = P.umrah && P.berangkat && !diTanahSuci(P.city) ? Date.parse(P.berangkat) : NaN, tz = app.city().tz * HOUR;
+  return d >= Math.floor((Date.now() + tz) / Engine.DAY) * Engine.DAY ? d - tz : Infinity;
+}
 // Abroad nothing is planned and what was already planned is taken back; at home everything is planned again.
 function reschedule(force) {
-  const abroad = diLuarIndonesia(), civil = Math.floor((Date.now() + app.city().tz * HOUR) / Engine.DAY);
-  const s = JSON.stringify([abroad, wanted(), P.city, civil, P.done[civil]?.pagi, wantedNight(), wantedNight() && [app.nights(), P.qadar]]);
+  const abroad = !waktuCocok(P.city), end = until(), civil = Math.floor((Date.now() + app.city().tz * HOUR) / Engine.DAY);
+  const s = JSON.stringify([abroad, String(end), wanted(), P.city, civil, P.done[civil]?.pagi, wantedNight(), wantedNight() && [app.nights(), P.qadar]]);
   if (!force && s === sig) return queue;
   sig = s;
   return queue = queue.then(async () => {
     if (abroad) return pause(LN);
     const w = wanted(), log = readLog(), now = Date.now();
-    const plan = w ? planPagi({ engine: Engine, city: app.city(), now, after: w.after, done: P.done }) : [];
-    const wn = wantedNight(), nights = wn ? planMalam({ engine: Engine, city: app.city(), now, nights: app.nights(), at: wn.at, done: P.qadar }) : [];
+    const plan = w ? planPagi({ engine: Engine, city: app.city(), now, after: w.after, done: P.done }).filter(x => x.at < end) : [];
+    const wn = wantedNight(), nights = wn ? planMalam({ engine: Engine, city: app.city(), now, nights: app.nights(), at: wn.at, done: P.qadar }).filter(x => x.at < end) : [];
     const old = ((await quiet(LN.getPending()))?.notifications || []).filter(n => n.id >= FIRST_ID).map(n => ({ id: n.id }));
     if (old.length) await quiet(LN.cancel({ notifications: old }));
     for (const [id, at] of Object.entries(log.plan)) if (at > now || at < now - (RELEASE ? 0 : 14 * Engine.DAY)) { delete log.plan[id]; delete log.arrived[id]; }
@@ -110,7 +116,8 @@ const about = n => n.far ? line(`Jaraknya sekitar ${Math.round(n.km)} km darimu,
 function offer(n) { app.sheet('Kota terdekat', line('Kalau tempatmu di dekat perbatasan, pilih yang sesuai alamatmu.') + about(n) + [n.city, ...n.others].map((c, i) => button('usecity', c.name, i ? c.name : `${c.name}, ${c.prov}`, i > 0)).join('') + button('citylist', '', 'Pilih dari daftar', true)); }
 // After a trip. Without a position (flight mode, location off) the last city simply stays.
 async function checkMoved() {
-  if (!P.auto || !P.onboarded || Date.now() - located < HOUR / 2) return;
+  if (!P.auto || !P.onboarded || !waktuCocok(P.city) || // then Beranda already asks
+     Date.now() - located < HOUR / 2) return;
   located = Date.now();
   const h = await here(false); if (h.lat == null || !app.idle()) return;
   const n = moved(CITIES, h, zone(), P.city, P.notCity); if (!n) return;
@@ -126,20 +133,20 @@ async function share(text) {
 const nightsAhead = () => { const all = planMalam({ engine: Engine, city: app.city(), now: Date.now(), nights: app.nights(), at: wantedNight()?.at }); return all.length && all[0].at - Date.now() < 40 * Engine.DAY ? all : []; };
 function nightSettings() {
   const w = wantedNight(), all = nightsAhead(); if (!all.length) return '';
-  const x = all.find(y => !P.qadar?.[y.d]);
+  const x = all.find(y => !P.qadar?.[y.d] && y.at < until());
   return `<button class="switch" role="switch" aria-checked="${!!w}" data-a="remindnight">Ingatkan sepuluh malam terakhir</button>
     ${w ? `<div class="seg" role="group" aria-label="Waktu pengingat malam">${[['isya', 'Sebelum Isya'], ['tarawih', 'Setelah tarawih']].map(([v, t]) => `<button data-a="remindnightat" data-v="${v}" aria-pressed="${v === w.at}">${t}</button>`).join('')}</div>
-      ${diLuarIndonesia() ? '' : permission !== 'granted' ? wanted() ? '' : `<p class="note" style="margin:0">Izin notifikasi belum aktif, jadi pengingat belum bisa muncul. Aktifkan lewat ${SETTINGS}.</p><button class="btn quiet" data-a="appinfo" data-v="notifikasi">Buka ${SETTINGS}</button>` : x ? `<p class="s">Berikutnya malam ke-${x.n}: ${app.dayName(x.at)}, sekitar pukul ${app.hm(x.at)}.</p>` : ''}` : '<p class="s">Satu pengingat tiap malam, mulai malam ke-21. Tidak muncul kalau malam itu sudah kamu isi.</p>'}`;
+      ${!waktuCocok(P.city) ? '' : permission !== 'granted' ? wanted() ? '' : `<p class="note" style="margin:0">Izin notifikasi belum aktif, jadi pengingat belum bisa muncul. Aktifkan lewat ${SETTINGS}.</p><button class="btn quiet" data-a="appinfo" data-v="notifikasi">Buka ${SETTINGS}</button>` : x ? `<p class="s">Berikutnya malam ke-${x.n}: ${app.dayName(x.at)}, sekitar pukul ${app.hm(x.at)}.</p>` : ''}` : '<p class="s">Satu pengingat tiap malam, mulai malam ke-21. Tidak muncul kalau malam itu sudah kamu isi.</p>'}`;
 }
 // On Beranda only until the reader has chosen once; after that only in Pengaturan.
-const nightOffer = () => app && !P.remindNight && !diLuarIndonesia() && nightsAhead().length ? '<button class="btn quiet" data-a="remindnight">Ingatkan aku setiap malam</button>' : '';
+const nightOffer = () => app && !P.remindNight && waktuCocok(P.city) && nightsAhead().length ? '<button class="btn quiet" data-a="remindnight">Ingatkan aku setiap malam</button>' : '';
 
 /* ---------- settings, drawn inside the app's own Pengaturan ---------- */
 function settings(version) {
   const w = wanted(), log = readLog(), next = Object.entries(log.plan).filter(([id, at]) => +id >= FIRST_ID && +id < NIGHT_ID && at > Date.now()).map(x => x[1]).sort()[0], r = rows();
-  const abroad = diLuarIndonesia();
+  const abroad = !waktuCocok(P.city), back = diTanahSuci(P.city) && !diLuarIndonesia();
   return `<section class="card"><h3>Pengingat</h3>
-    ${abroad && (w || wantedNight()) ? '<p class="note" style="margin:0"><b>Pengingat dijeda.</b> Ponselmu memakai waktu di luar Indonesia. Pengingat aktif lagi saat kamu membuka aplikasi ini di Indonesia.</p>' : ''}
+    ${abroad && (w || wantedNight()) ? `<p class="note" style="margin:0"><b>Pengingat dijeda.</b> ${diTanahSuci(P.city) ? `Jadwalmu masih ${P.city}, tetapi ponselmu memakai waktu ${back ? 'Indonesia. Pengingat aktif lagi setelah kamu memilih kotamu.' : 'tempat lain.'}` : jamSaudi() ? 'Ponselmu memakai waktu di luar Indonesia. Pengingat aktif lagi setelah kamu memilih Makkah atau Madinah, atau saat kamu membuka aplikasi ini di Indonesia.' : 'Ponselmu memakai waktu di luar Indonesia. Pengingat aktif lagi saat kamu membuka aplikasi ini di Indonesia.'}</p>` : ''}
     <button class="switch" role="switch" aria-checked="${!!w}" data-a="remind">Ingatkan dzikir pagi</button>
     ${w ? `<span class="c">Menit setelah Subuh</span><div class="seg" role="group" aria-label="Menit setelah Subuh">${AFTER.map(n => `<button data-a="remindafter" data-v="${n}" aria-pressed="${n === w.after}">${n} menit</button>`).join('')}</div>${abroad ? '' : `
       ${permission === 'granted' ? `<p class="s">${next ? `Berikutnya ${app.dayName(next)}, sekitar pukul ${app.hm(next)}. ` : ''}${IOS ? 'Kalau mode Fokus atau Jangan Ganggu menyala, pengingat masuk tanpa suara.' : 'Bisa terlambat beberapa menit, tergantung pengaturan baterai ponselmu.'}</p>` : `<p class="note" style="margin:0">Izin notifikasi belum aktif, jadi pengingat belum bisa muncul. Aktifkan lewat ${SETTINGS}.</p>`}
@@ -195,7 +202,7 @@ const actions = {
     if (h.denied) return app.sheet('Tidak apa-apa, pilih kotamu saja', line(`Izin lokasi belum diberikan. Pilih kota dari daftar, atau nyalakan izinnya nanti di ${SETTINGS}.`) + button('citylist', '', 'Pilih kota sendiri') + button('appinfo', '', `Buka ${SETTINGS}`, true));
     if (h.lat == null) return app.sheet('Lokasi belum terbaca', line('Periksa apakah lokasi ponselmu menyala, lalu coba lagi. Kamu juga bisa memilih kota dari daftar.') + button('citylist', '', 'Pilih kota sendiri'));
     const n = nearest(CITIES, h, zone());
-    n ? offer(n) : app.sheet('Kotamu belum ada di daftar', line('Saat ini baru tersedia kota di Indonesia, sesuai zona waktu ponselmu. Pilih kota sendiri dari daftar.') + button('citylist', '', 'Pilih kota sendiri'));
+    n ? offer(n) : app.sheet('Kotamu belum ada di daftar', line('Saat ini tersedia kota di Indonesia, serta Makkah dan Madinah. Pilih kota sendiri dari daftar.') + button('citylist', '', 'Pilih kota sendiri'));
   },
   // On a small phone the explanation and the location button leave room for one city only: put the search box and the list on top.
   citylist() {
@@ -213,7 +220,7 @@ const actions = {
 
 /* ---------- life of the app ---------- */
 async function awake() {
-  const abroad = diLuarIndonesia(), other = wasAbroad !== null && wasAbroad !== abroad; wasAbroad = abroad;
+  const abroad = [diLuarIndonesia(), jamSaudi()].join(), other = wasAbroad !== null && wasAbroad !== abroad; wasAbroad = abroad;
   await allowed(); await collect(); await reschedule(); update(); checkMoved(); if (app.view() === 'atur' || other && app.view() === 'beranda') app.redraw();
 }
 // "buka": a reminder that was tapped on the umrah page (src/umrah-native.js), which then went to Beranda.

@@ -51,12 +51,12 @@ const app = hook('app.js', read('web/app.js'), [
   ['Salin ${P.notes.length} catatan untuk dikirim', 'Kirim ${P.notes.length} catatan'],
   [' Di versi uji ini kota dipilih sendiri, belum otomatis.</p>', '</p>${Native.locateButton}'],
   // A city picked by hand stays: no more questions about moving until "Pakai lokasi saya" is used again.
-  ['pickcity(v) { P.city = v; save();', 'pickcity(v, byLocation) { P.city = v; if (!byLocation) P.auto = false; save();'],
+  ['pickcity(v) { setCity(v); save();', 'pickcity(v, byLocation) { setCity(v); if (!byLocation) P.auto = false; save();'],
   [`P = clone(FRESH); V.shift = 0; go('mulai'); }\n};`, `P = clone(FRESH); V.shift = 0; Native.wipe(P); go('mulai'); }\n};\nObject.assign(A, Native.actions);`],
   [`  draw();\n}\nconst hot =`, `  const redraw = () => { if (!layer.innerHTML) { const y = scrollY; draw(); scrollTo(0, y); } };
   Native.attach({
     prefs: () => P, save, city, hm, toast, sheet, close, idle: () => !layer.innerHTML && ['beranda', 'harian', 'doa', 'atur'].includes(V.view),
-    useCity(v) { close(); if (V.view === 'kota') A.pickcity(v, true); else { P.city = v; save(); draw(); } }, view: () => V.view,
+    useCity(v) { close(); if (V.view === 'kota') A.pickcity(v, true); else { setCity(v); save(); draw(); } }, view: () => V.view,
     dayName: t => local(t).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }),
     redraw: () => whenFree(redraw),
     // Never swap texts under someone who is reading; then the new pack waits for the next start.

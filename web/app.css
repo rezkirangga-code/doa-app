@@ -66,6 +66,8 @@ nav button[aria-current]{background:var(--nav-on);color:#23281C}
 /* Beranda */
 .where{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:0;background:none;padding:0 10px;margin:-14px auto 0}
 .note.luar{margin:-17px auto 12px;max-width:350px;text-align:center;text-wrap:balance}
+.tanya{margin:-10px 0 12px;gap:10px;padding:16px;text-align:center}.duo{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.duo:has(>:nth-child(2).quiet){grid-auto-flow:row}
+.khusus{display:grid;gap:8px;text-align:center}
 .clock{margin-top:-26px;text-align:center;font-size:15px;color:var(--text-2);font-variant-numeric:tabular-nums}
 .ram{margin-top:-14px;text-align:center;font-size:15px;color:var(--label)}.ram span{display:block;font-size:13px;color:var(--text-2)}
 .count{height:92px;display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:-6px;white-space:nowrap}
@@ -137,7 +139,7 @@ nav button[aria-current]{background:var(--nav-on);color:#23281C}
 #layer:not(:empty){position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:var(--scrim)}
 .sheet{width:100%;max-width:430px;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px;padding:18px 20px 24px;border-radius:28px 28px 0 0;background:var(--sheet)}
 .sheet>*{flex-shrink:0}.sheet h2{font-size:24px}.layers>div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}.layers dt{font-weight:500}.layers dd,.layers{margin:0}.layers dd{color:var(--text-2)}
-input[type=search],textarea{width:100%;min-height:48px;padding:12px 16px;border-radius:18px;border:1px solid var(--track);background:var(--surface);font-size:16px}textarea{min-height:92px;resize:vertical}
+input[type=search],input[type=date],textarea{width:100%;min-height:48px;padding:12px 16px;border-radius:18px;border:1px solid var(--track);background:var(--surface);font-size:16px}textarea{min-height:92px;resize:vertical}
 .toast{position:fixed;z-index:30;left:50%;bottom:92px;translate:-50% 0;width:max-content;max-width:88vw;padding:12px 18px;border-radius:20px;background:#3C4231;color:#fff;font-size:15px}
 
 /* Mulai */

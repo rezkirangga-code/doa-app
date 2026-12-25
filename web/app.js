@@ -17,6 +17,8 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch
 let V = { view: 'beranda', shift: 0 }; // what is on screen
 const now = () => Date.now() + V.shift;
 const city = () => CITIES.find(c => c.name === P.city) || CITIES.find(c => c.name === FRESH.city);
+// The way back: the last Indonesian city is remembered as soon as Makkah or Madinah is chosen, in whatever way.
+const setCity = v => { if (diTanahSuci(v) && !diTanahSuci(P.city)) P.home = P.city; P.city = v; delete P.homeAsked; };
 const M = () => Engine.moment(city(), now());
 
 /* ---------- words and small parts ---------- */
@@ -262,13 +264,14 @@ const views = {
     return `<main class="page">
       <div class="row">${V.shift ? `<button class="chip" data-a="time" data-v="asli">Waktu contoh · akhiri</button>` : '<span class="s">Versi uji</span>'}<span class="row">${round('note', 'pen', 'Tulis catatan uji')}${round('atur', 'set', 'Pengaturan')}</span></div>
       <h1 class="hide" tabindex="-1">Beranda</h1>
-      <button class="where" data-a="city">${I(ICO.pin, 17)}${esc(P.city)}, Indonesia</button>
-      ${diLuarIndonesia() ? `<p class="note luar">Waktu ini untuk ${esc(P.city)}, bukan untuk tempatmu sekarang. Ikuti adzan dan jadwal masjid di sana.</p>` : ''}
+      <button class="where" data-a="city">${I(ICO.pin, 17)}${esc(P.city)}, ${diTanahSuci(P.city) ? esc(city().prov) : 'Indonesia'}</button>
+      ${placeNote()}
       <p class="clock" id="clock">${date(t)} · ${hm(t)}</p>
       ${ram && !ram.over ? `<p class="ram">${ram.unknown ? '' : ram.night >= 21 && ram.night <= ram.last ? `Ramadan · malam ke-${ram.night}` : `Ramadan · hari ke-${ram.fast}`}${ram.wait ? `<span>Menunggu pengumuman 1 Syawal</span>` : `<span>${cal().pasti ? `Kalender ${esc(cal().nama)}` : guess()}</span>`}</p>` : eidLine(m)}
       <div class="count ${hot ? 'urgent' : ''}" id="count"><b>${left(rest)}</b><span>menuju ${NAME[b.k]}</span></div>
       <div class="meter ${hot ? 'hot' : ''}" id="meter" role="img" aria-label="${left(rest)} lagi menuju ${NAME[b.k]}"><div class="bar">${['subuh', 'sepertiga', 'ashar'].includes(a.k) ? '<span class="win"></span>' : ''}<span class="fill" style="width:${gone * 100}%"></span><span class="dot" style="left:${5 + gone * 90}%">${timeIcon(a.k === 'imsak' ? 'sepertiga' : a.k, 20)}</span></div><div class="row"><span>${NAME[a.k]} ${hm(a.t)}</span><span>${b.k === 'batasMakan' ? 'Batas makan' : NAME[b.k]} ${hm(b.t)}</span></div></div>
       <ul class="times" id="times" tabindex="0" aria-label="Jadwal waktu, geser untuk melihat yang lain">${line.map(x => `<li class="${x === m.cur ? 'on' : x.t < m.cur.t ? 'past' : ''}"><span>${timeIcon(x.k)}</span>${NAME[x.k]}<b>${hm(x.t)}</b><em>${x === m.cur ? 'Sekarang' : x === m.next ? 'Berikutnya' : x.t < m.cur.t ? 'Lewat' : ''}</em></li>`).join('')}</ul>
+      ${diTanahSuci(P.city) ? `<div class="khusus"><p class="s">Khusus untuk ${P.city}. Ikuti adzan masjid.</p>${jamSaudi() ? TANAH_SUCI.filter(k => k !== P.city).map(k => `<button class="btn quiet" data-a="tanahsuci" data-v="${k}">Pindah ke ${k}</button>`).join('') : ''}</div>` : ''}
       ${umrahStrip()}${r ? `<button class="strip" data-a="resume"><span><b style="font-weight:500">Lanjutkan ${esc(C.flows[r.flow].name.split(' · ')[0].toLowerCase())}</b><br><span class="s">Langkah ${C.flows[r.flow].screens[r.idx].stepNo} dari ${C.flows[r.flow].screens[r.idx].stepTotal}</span></span>${I(ICO.go)}</button>` : ''}
       <section class="card nowcard"><span class="l" style="font-size:14px"><i class="live"></i>${n.label || `Sekarang · ${n.time || f.time}`}</span><h2>${f.t}</h2><q>${esc(quote)}</q>${source(p, false)}
         <button class="btn" data-a="open" data-v="${n.f}">${f.cta} <i>· ${key === 'qadarpenuh' ? 'sampai Subuh' : `± ${MINUTES[key] || C.flows[key].minutes} menit`}</i> ${I(ICO.go, 17)}</button>
@@ -306,8 +309,8 @@ const views = {
       <section class="card"><h3>Bacaan</h3>${latinSwitch()}<span class="c">Ukuran tulisan Arab</span>${seg('Ukuran tulisan Arab', 'size', SIZES, P.ar)}<span class="c">Mode bawaan</span>${seg('Mode bawaan', 'level', [['Ringkas', 'Ringkas'], ['Lengkap', 'Lengkap']], P.level)}</section>
       ${ramadanCard()}
       <ul class="card list"><li><button data-a="city"><span>Lokasi<br><span class="c">${esc(P.city)}</span></span>${I(ICO.go, 18)}</button></li><li><button data-a="topics"><span>Topik doa<br><span class="c">${P.topics.length ? esc(P.topics.join(', ')) : 'Belum dipilih'}</span></span>${I(ICO.go, 18)}</button></li><li><button data-a="note"><span>Catatan uji<br><span class="c">${P.notes.length ? `${P.notes.length} catatan tersimpan` : 'Tulis yang membingungkan atau salah'}</span></span>${I(ICO.go, 18)}</button></li></ul>
-      <section class="card"><h3>Umrah</h3><button class="switch" role="switch" aria-checked="${!!P.umrah}" data-a="umrahswitch">Aku akan umrah</button><p class="s">${P.umrah ? '“Umrahku” sekarang ada di Beranda.' : 'Tambahkan “Umrahku” di Beranda: kumpulkan titipan doa, lalu dipandu dari miqat sampai tahallul, juga tanpa sinyal.'}</p>${P.umrah ? '<button class="btn quiet" data-a="umrah">Buka Umrahku</button>' : ''}</section>
-      <section class="card"><h3>Tentang waktu shalat</h3><p class="s">Dihitung di perangkatmu dengan kaidah Kemenag, ditambah 1 menit agar tidak pernah lebih awal. Ini perkiraan; cocokkan dengan jadwal masjid di dekatmu.</p><h3>Tentang sumber</h3><p class="s">Bacaan diambil dari Al-Qur'an dan hadits Sahih atau Hasan, dan diperiksa ke kitabnya. Beberapa pengecualian selalu diberi label: doa ulama setelah Dhuha, satu lafal dzikir pagi yang disesuaikan ulama, dan amalan sahabat di Idulfitri dan sai. Terjemah hadits adalah terjemahan kami sendiri untuk sementara.</p><span class="c">Isi versi ${esc(C.version)}</span></section>
+      <section class="card"><h3>Umrah</h3><button class="switch" role="switch" aria-checked="${!!P.umrah}" data-a="umrahswitch">Aku akan umrah</button><p class="s">${P.umrah ? '“Umrahku” sekarang ada di Beranda.' : 'Tambahkan “Umrahku” di Beranda: kumpulkan titipan doa, lalu dipandu dari miqat sampai tahallul, juga tanpa sinyal.'}</p>${P.umrah ? '<button class="btn quiet" data-a="umrah">Buka Umrahku</button><label class="s" for="berangkat">Tanggal berangkat (boleh dikosongkan)</label><input id="berangkat" type="date" value="' + esc(P.berangkat || '') + '"><p class="c">Mulai tanggal itu, pengingat untuk kota di Indonesia tidak dijadwalkan, supaya tidak berbunyi tengah malam di sana.</p>' : ''}</section>
+      <section class="card"><h3>Tentang waktu shalat</h3><p class="s">${diTanahSuci(P.city) ? 'Dihitung di perangkatmu dengan kaidah Umm al-Qura, kalender resmi Arab Saudi, ditambah 1 menit agar tidak pernah lebih awal. Ini perkiraan; ikuti adzan masjid.' : 'Dihitung di perangkatmu dengan kaidah Kemenag, ditambah 1 menit agar tidak pernah lebih awal. Ini perkiraan; cocokkan dengan jadwal masjid di dekatmu.'}</p><h3>Tentang sumber</h3><p class="s">Bacaan diambil dari Al-Qur'an dan hadits Sahih atau Hasan, dan diperiksa ke kitabnya. Beberapa pengecualian selalu diberi label: doa ulama setelah Dhuha, satu lafal dzikir pagi yang disesuaikan ulama, dan amalan sahabat di Idulfitri dan sai. Terjemah hadits adalah terjemahan kami sendiri untuk sementara.</p><span class="c">Isi versi ${esc(C.version)}</span></section>
       <button class="btn quiet" data-a="wipe">${V.wipe ? 'Ketuk lagi untuk menghapus semuanya' : 'Hapus data di perangkat ini'}</button></main>`;
   },
 
@@ -447,7 +450,7 @@ const A = {
   latin() { P.latin = !P.latin; save(); refresh(); }, size(v) { P.ar = v; save(); refresh(); }, level(v) { P.level = v; save(); draw(); },
   topic(v) { P.topics = P.topics.includes(v) ? P.topics.filter(x => x !== v) : [...P.topics, v]; save(); draw(); },
   skip() { P.topics = []; A.finishonb(); }, finishonb() { const first = !P.onboarded; P.onboarded = true; save(); go(first ? 'beranda' : V.home2 || 'atur'); },
-  pickcity(v) { P.city = v; save(); V.q = ''; P.onboarded ? go(V.home2 || 'beranda') : go('topik'); },
+  pickcity(v) { setCity(v); save(); V.q = ''; P.onboarded ? go(V.home2 || 'beranda') : go('topik'); },
   city: () => go('kota', { home2: V.view, q: '' }), topics: () => go('topik', { home2: V.view }), atur: () => go('atur'),
   time(v) { V.shift = 0; if (v !== 'asli') { const m = M(), t = { ...m.times }; V.shift = (v === 'jumat' ? Engine.milestones(city(), m.day + (12 - new Date(m.day * DAY).getUTCDay()) % 7).maghrib - 30 * MIN : v === 'hot' ? m.next.t - 10 * MIN : v === 'sepertiga' ? m.nightStart + 15 * MIN : t[v] + 15 * MIN) - Date.now(); V.sim = v; toast(v === 'hot' ? '10 menit sebelum waktu berikutnya' : `Sekarang seolah-olah ${NAME[v] || 'Jumat sore'}`); } go('beranda'); },
   zakat() { P.zakat = P.zakat === starts() ? 0 : starts(); save(); draw(); },
@@ -458,6 +461,7 @@ const A = {
   resume() { const r = P.resume; go('langkah', { flow: r.flow, open: r.open, prayer: r.prayer, idx: r.idx, count: r.count || 0, rep: 1, home: 'beranda', ilmu: false, qd: r.qd }); },
   nofast() { const m = M(); P.skip = { day: m.day, until: m.times.maghrib }; if (FASTING.includes(P.resume?.flow)) P.resume = null; save(); draw(true); }, fast() { P.skip = null; save(); draw(); },
   kalender(v) { P.kalender = v; save(); draw(); },
+  tanahsuci(v) { if (diTanahSuci(v) || v === P.home) { setCity(v); save(); go('beranda'); } },
   umrahswitch() { P.umrah = !P.umrah; save(); draw(); }, umrah() { location.replace('umrah.html'); },
   next() { if (V.flow === 'ramsahur' && closedNow('ramsahur')) return endSahur();  V.idx === C.flows[V.flow].screens.length - 1 ? finish() : step(V.idx + 1); },
   prev() { if (V.idx) step(V.idx - 1); else { P.resume = null; save(); go('pilih', { level: /l7?$/.test(V.flow) && V.flow !== 'sendiri' ? 'Lengkap' : 'Ringkas' }); } },
@@ -480,6 +484,7 @@ const A = {
 };
 const refresh = () => { draw(); if (layer.innerHTML) lookSheet(); };
 document.addEventListener('click', e => { if (e.target === layer) return close(); const b = e.target.closest('[data-a]'); if (!b) return; const [a, v] = b.dataset.a.split(':'); A[a]?.(b.dataset.v ?? v); });
+document.addEventListener('change', e => { if (e.target.id === 'berangkat') { if (/^\d{4}-\d\d-\d\d$/.test(e.target.value)) P.berangkat = e.target.value; else delete P.berangkat; save(); } });
 document.addEventListener('input', e => { if (e.target.id === 'cari') { V.q = e.target.value; document.getElementById('kota').innerHTML = cityRows(); } if (e.target.id === 'isi') V.draft = e.target.value; });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && layer.innerHTML) close(); });
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (P.onboarded && ['beranda', 'harian', 'doa'].includes(h) && h !== V.view) go(h); });
@@ -504,12 +509,27 @@ function umrahStrip() {
   return `<button class="strip" data-a="umrah"><span><b style="font-weight:500">${t}</b><br><span class="s">${s}</span></span>${I(ICO.go)}</button>`;
 }
 
+/* ---------- the schedule and the place of the phone do not fit: said right under the city. Never switches by itself. ---------- */
+function placeNote() {
+  if (waktuCocok(P.city)) return '';
+  const card = (t, s, buttons, foot = '') => `<section class="card luar tanya"><h3>${t}</h3><p class="s">${s}</p><div class="duo">${buttons}</div>${foot}</section>`;
+  const b = (v, t, soft) => `<button class="btn${soft ? ' quiet' : ''}" data-a="${v ? 'tanahsuci' : 'city'}"${v ? ` data-v="${esc(v)}"` : ''}>${esc(t)}</button>`;
+  if (diTanahSuci(P.city) && !diLuarIndonesia()) {
+    const home = CITIES.some(c => c.name === P.home) && P.home;
+    return card('Sudah kembali ke Indonesia?', `Waktu ini masih untuk ${P.city}.`, (home ? b(home, `Pakai jadwal ${home}`) : '') + b('', 'Pilih kota lain', !!home));
+  }
+  if (!diTanahSuci(P.city) && jamSaudi()) return card('Kamu sedang di Tanah Suci?', `Waktu ini masih untuk ${esc(P.city)}. Pilih tempatmu sekarang.`, TANAH_SUCI.map(k => b(k, k)).join(''), '<p class="s">Di kota lain, ikuti adzan dan jadwal masjid di sana.</p>');
+  return `<p class="note luar">Waktu ini untuk ${esc(P.city)}, bukan untuk tempatmu sekarang. Ikuti adzan dan jadwal masjid di sana.</p>`;
+}
+
 async function boot(old) {
   if (P.umrah) {
     umrah = await UmrahSimpan.baca().catch(() => null);
     // In the middle of an umrah the app opens where the pilgrim was, unless they left it with "Ke beranda", or is back in Indonesia:
     // then Beranda opens once, because that brings the paused reminders back.
-    let home = false; try { home = !!localStorage.getItem('doa-jeda') && !diLuarIndonesia(); } catch {}
+    let home = false; try { home = !!localStorage.getItem('doa-jeda') && !diLuarIndonesia() && waktuCocok(P.city); } catch {}
+    // Back with Makkah still chosen: Beranda asks. Also once, because a phone in Makkah may be kept on Indonesian time.
+    if (diTanahSuci(P.city) && !diLuarIndonesia() && !P.homeAsked) { home = true; P.homeAsked = true; save(); }
     if (onUmrah() && !umrah.luar && !home) { location.replace('umrah.html'); return; }
   }
   try { const r = await fetch('content.json'); if (!r.ok) throw r.status; C = await r.json(); }

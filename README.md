@@ -23,7 +23,7 @@ Roll back: Actions > "Terbitkan isi doa" > Run workflow > write the older versio
 - `legal/` holds the privacy page and terms. App name, developer and contact email come from `app.config.json`. They are shown inside Pengaturan and published as `privasi.html` and `ketentuan.html` on GitHub Pages; Play Store needs the first address.
 
 ## Commands
-`npm ci` · `npm test` · `python3 test/walk.py` (browser walk) · `python3 test/tap.py` (a redraw never swallows a tap) · `python3 test/ramadan.py` (Ramadan, hour by hour) · `python3 test/luar.py` (a phone abroad) · `python3 test/idulfitri.py` (every calendar from 7 Feb to 13 March, about two minutes) · `python3 test/rilis.py` (the store version, and someone abroad) · `python3 test/umrah.py` (the umrah page, about two minutes) · `npm run sync` (build + copy into android/) · `npm run sync:ios` (the same for ios/)
+`npm ci` · `npm test` · `python3 test/walk.py` (browser walk) · `python3 test/tap.py` (a redraw never swallows a tap) · `python3 test/ramadan.py` (Ramadan, hour by hour) · `python3 test/luar.py` (a phone abroad) · `python3 test/tanahsuci.py` (Makkah and Madinah) · `python3 test/idulfitri.py` (every calendar from 7 Feb to 13 March, about two minutes) · `python3 test/rilis.py` (the store version, and someone abroad) · `python3 test/umrah.py` (the umrah page, about two minutes) · `npm run sync` (build + copy into android/) · `npm run sync:ios` (the same for ios/)
 
 ## Version for the stores
 - `npm run sync:rilis` builds without the test tools ("Versi uji", "Coba waktu lain", "Catatan uji", the trial reminder, the log of reminders). It stops while `contact` in `app.config.json` is empty. Android refuses to build a release from anything else.
@@ -56,6 +56,9 @@ Roll back: Actions > "Terbitkan isi doa" > Run workflow > write the older versio
 ## Abroad
 - `web/zona.js` looks at the phone's time zone only, by name: anything else than Asia/Jakarta, Pontianak, Makassar or Jayapura is abroad, also Singapore and Bangkok, where the clock is the same as in WITA or WIB. No location is used.
 - Abroad Beranda says that the times are not for here, and every waiting reminder is taken back (`src/pause.js`) as soon as the app or the umrah page opens or comes to the front there. The switches in Pengaturan stay as they were. At home `native.js` plans everything again when the app opens.
+- Makkah and Madinah have their own times (Umm al-Qura; `test/haramain.json` holds official ones). `waktuCocok()` in `web/zona.js` is the one rule for the warning and the reminders: these two fit when the phone's clock is at +3, every other city when the phone is in Indonesia. `SAUDI_RAMADAN` in `web/engine.js` (Isya 120 instead of 90 minutes after Maghrib) ends in January 2031.
+- When it does not fit, Beranda asks; it never switches by itself. The Indonesian city is kept as `home`.
+- From "Tanggal berangkat" on, no reminder is planned with an Indonesian city. Opened in Indonesia on a later day, the date no longer counts.
 - A reminder that was planned at home still comes if neither page is opened abroad: the app does nothing while it is closed.
 
 ## Good to know

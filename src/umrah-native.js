@@ -10,8 +10,9 @@ const quiet = p => Promise.resolve(p).catch(() => null);
 let hooks, waiting, style, timers = [];
 
 quiet(LN.addListener('localNotificationActionPerformed', e => { const o = e?.notification?.extra?.open || 'pagi'; hooks ? hooks.pengingat(o) : waiting = o; }));
-// The reminders are paused abroad, also when only this page is opened there.
-const abroad = () => { if (diLuarIndonesia()) quiet(pause(LN)); };
+// The reminders are paused where the chosen city does not fit, also when only this page is opened there. In Makkah with Makkah chosen they stay.
+const chosen = () => { try { return JSON.parse(localStorage.getItem('doa-uji-1')).city; } catch { return ''; } };
+const abroad = () => { if (!waktuCocok(chosen())) quiet(pause(LN)); };
 abroad(); quiet(App.addListener('resume', abroad));
 // Never closes the session by itself: umrah.js decides, and if there is nothing to close the app only goes to the background.
 quiet(App.addListener('backButton', () => { if (!hooks?.kembali()) quiet(App.minimizeApp()); }));

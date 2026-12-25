@@ -17,6 +17,9 @@ def check(name, ok, info=''):
     global done; done += 1
     if not ok: bad.append(name); print('FAIL', PART, W, name, str(info)[:500], flush=True)
 NOTE = 'Waktu ini untuk {}, bukan untuk tempatmu sekarang. Ikuti adzan dan jadwal masjid di sana.'
+# On Saudi time the app asks instead (test/tanahsuci.py goes on from there); everywhere else abroad it warns.
+ASK = 'Kamu sedang di Tanah Suci? Waktu ini masih untuk {}. Pilih tempatmu sekarang. Makkah Madinah Di kota lain, ikuti adzan dan jadwal masjid di sana.'
+PAUSE = {'Asia/Singapore': 'Pengingat dijeda. Ponselmu memakai waktu di luar Indonesia. Pengingat aktif lagi saat kamu membuka aplikasi ini di Indonesia.', 'Asia/Riyadh': 'Pengingat dijeda. Ponselmu memakai waktu di luar Indonesia. Pengingat aktif lagi setelah kamu memilih Makkah atau Madinah, atau saat kamu membuka aplikasi ini di Indonesia.'}
 # Like a real phone: what is waiting there survives when the app is closed or goes to its other page.
 KEEP = '''window.__phone={scheduled:JSON.parse(localStorage.getItem("__hp")||"[]"),calls:[],listeners:{},granted:"granted",arrivals:[],min:0};addEventListener("pagehide",()=>localStorage.setItem("__hp",JSON.stringify(window.__phone.scheduled)))'''
 PREFS = dict(onboarded=True, started=True, umrah=True, city='Kota Bandung', remind={'on': True, 'after': 30}, remindNight={'at': 'tarawih', 'on': True})
@@ -28,7 +31,7 @@ class Phone:
     def open(s): s.p.goto(URL); s.p.wait_for_selector('#count, #isi *'); s.p.clock.run_for(1500); s.p.wait_for_timeout(150); return s
     def back(s): s.p.evaluate('__phone.listeners.resume()'); s.p.clock.run_for(1500); s.p.wait_for_timeout(150) # the app comes to the front again
     def waiting(s): return s.p.evaluate('__phone.scheduled.map(n=>[n.id,n.at]).sort((a,b)=>a[0]-b[0])')
-    def note(s): return s.p.locator('.luar').inner_text() if s.p.locator('.luar').count() else None
+    def note(s): return ' '.join(s.p.locator('.luar').inner_text().split()) if s.p.locator('.luar').count() else None
     def a(s, x, v=None): s.p.locator(f'[data-a="{x}"]' + (f'[data-v="{v}"]' if v else '')).first.click(); s.p.clock.run_for(1500); s.p.wait_for_timeout(120)
     def shot(s, n, full=False):
         if pics: s.p.wait_for_timeout(200); s.p.screenshot(path=f'{pics}/{W}-{n}.png', full_page=full)
@@ -36,25 +39,26 @@ kinds = lambda w: (sum(i < 1000 for i, _ in w), sum(100000 <= i < 200000 for i, 
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=chrome)
     if PART == 'trip':
-        # The app stays open during the flight: Jakarta, Makkah, and back.
-        s = Phone(b).open(); home = s.waiting(); check('at home: 30 mornings and the nights wait', kinds(home)[1] >= 29 and kinds(home)[2] >= 9, kinds(home)); check('at home: no note', s.note() is None)
-        s.a('atur'); s.a('remindtest'); check('a trial reminder too', kinds(s.waiting())[0] == 1); t = s.p.inner_text('#app'); check('at home: Pengaturan says when', 'Berikutnya ' in t and 'dijeda' not in t); s.shot('atur-indonesia')
-        s.zone('Asia/Riyadh'); s.back(); check('Makkah: nothing waits any more', s.waiting() == [], s.waiting()[:3]); t = s.p.inner_text('#app')
-        check('Makkah: Pengaturan says it', 'Pengingat dijeda. Ponselmu memakai waktu di luar Indonesia. Pengingat aktif lagi saat kamu membuka aplikasi ini di Indonesia.' in t and 'Berikutnya ' not in t and '1 menit lagi' not in t, t); check('Makkah: the switches stay as they were', s.p.locator('[data-a=remind]').get_attribute('aria-checked') == s.p.locator('[data-a=remindnight]').get_attribute('aria-checked') == 'true')
-        s.p.locator('h3', has_text='Pengingat').first.evaluate('e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-60)'); s.shot('atur-makkah')
-        log = s.p.evaluate('JSON.parse(localStorage.getItem("doa-pengingat"))'); check('Makkah: no missed reminders in the log later', all(x <= s.p.evaluate('Date.now()') for x in log['plan'].values()), log)
-        s.a('remindafter', '45'); s.a('remindnightat', 'isya'); s.a('remind'); s.a('remind'); check('Makkah: changing the settings plans nothing', s.waiting() == [] and 'Pengingat dijeda.' in s.p.inner_text('#app')); s.a('remindafter', '30'); s.a('remindnightat', 'tarawih')
-        s.a('remind'); s.a('remindnight'); check('Makkah: all off, nothing to say', 'dijeda' not in s.p.inner_text('#app')); s.a('remind'); s.a('remindnight')
-        s.a('back'); check('Makkah: the note on Beranda', s.note() == NOTE.format('Kota Bandung'), s.note())
-        s.a('city'); s.p.fill('#cari', 'makassar'); s.p.locator('#kota [data-a=pickcity]').first.click(); s.p.wait_for_timeout(100); s.p.wait_for_selector('#count'); check('another city: the note names it, still nothing waits', s.note() == NOTE.format('Kota Makassar') and s.waiting() == [], s.note()); s.a('city'); s.p.fill('#cari', 'kota bandung'); s.p.locator('#kota [data-a=pickcity]').first.click(); s.p.wait_for_selector('#count')
-        # Another day in Makkah: still nothing.
-        s.p.clock.fast_forward(26 * 3600 * 1000); s.back(); check('the next day in Makkah: nothing waits', s.waiting() == []); s.p.clock.set_system_time(datetime.fromisoformat('2027-02-10T07:05:00+07:00'))
-        s.zone('Asia/Jakarta'); s.back(); w = s.waiting(); check('back at home: exactly the same reminders', w == [x for x in home if x[0] >= 1000], (kinds(home), kinds(w))); check('back at home: the note is gone at once', s.note() is None); s.a('atur'); check('back at home: Pengaturan says when', 'Berikutnya ' in s.p.inner_text('#app') and 'dijeda' not in s.p.inner_text('#app')); s.c.close()
-        # No reminders wanted: abroad there is a note, but nothing about reminders.
-        s = Phone(b, tz='Asia/Riyadh', prefs={k: v for k, v in PREFS.items() if not k.startswith('remind')}).open(); check('without reminders: the note', s.note() == NOTE.format('Kota Bandung')); check('without reminders: no offer to turn them on there', s.p.locator('#app [data-a=remindnight]').count() == 0); s.a('atur'); check('without reminders: no word about a pause', 'dijeda' not in s.p.inner_text('#app')); s.c.close()
+        for FAR, SAYS in (('Asia/Riyadh', ASK), ('Asia/Singapore', NOTE)):
+            # The app stays open during the flight: Jakarta, Makkah, and back.
+            s = Phone(b).open(); home = s.waiting(); check('at home: 30 mornings and the nights wait', kinds(home)[1] >= 29 and kinds(home)[2] >= 9, kinds(home)); check('at home: no note', s.note() is None)
+            s.a('atur'); s.a('remindtest'); check('a trial reminder too', kinds(s.waiting())[0] == 1); t = s.p.inner_text('#app'); check('at home: Pengaturan says when', 'Berikutnya ' in t and 'dijeda' not in t); s.shot('atur-indonesia')
+            s.zone(FAR); s.back(); check('Makkah: nothing waits any more', s.waiting() == [], s.waiting()[:3]); t = s.p.inner_text('#app')
+            check('Makkah: Pengaturan says it', PAUSE[FAR] in t and 'Berikutnya ' not in t and '1 menit lagi' not in t, t); check('Makkah: the switches stay as they were', s.p.locator('[data-a=remind]').get_attribute('aria-checked') == s.p.locator('[data-a=remindnight]').get_attribute('aria-checked') == 'true')
+            s.p.locator('h3', has_text='Pengingat').first.evaluate('e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-60)'); s.shot('atur-makkah')
+            log = s.p.evaluate('JSON.parse(localStorage.getItem("doa-pengingat"))'); check('Makkah: no missed reminders in the log later', all(x <= s.p.evaluate('Date.now()') for x in log['plan'].values()), log)
+            s.a('remindafter', '45'); s.a('remindnightat', 'isya'); s.a('remind'); s.a('remind'); check('Makkah: changing the settings plans nothing', s.waiting() == [] and 'Pengingat dijeda.' in s.p.inner_text('#app')); s.a('remindafter', '30'); s.a('remindnightat', 'tarawih')
+            s.a('remind'); s.a('remindnight'); check('Makkah: all off, nothing to say', 'dijeda' not in s.p.inner_text('#app')); s.a('remind'); s.a('remindnight')
+            s.a('back'); check('Makkah: the note on Beranda', s.note() == SAYS.format('Kota Bandung'), s.note())
+            s.a('city'); s.p.fill('#cari', 'makassar'); s.p.locator('#kota [data-a=pickcity]').first.click(); s.p.wait_for_timeout(100); s.p.wait_for_selector('#count'); check('another city: the note names it, still nothing waits', s.note() == SAYS.format('Kota Makassar') and s.waiting() == [], s.note()); s.a('city'); s.p.fill('#cari', 'kota bandung'); s.p.locator('#kota [data-a=pickcity]').first.click(); s.p.wait_for_selector('#count')
+            # Another day in Makkah: still nothing.
+            s.p.clock.fast_forward(26 * 3600 * 1000); s.back(); check('the next day in Makkah: nothing waits', s.waiting() == []); s.p.clock.set_system_time(datetime.fromisoformat('2027-02-10T07:05:00+07:00'))
+            s.zone('Asia/Jakarta'); s.back(); w = s.waiting(); check('back at home: exactly the same reminders', w == [x for x in home if x[0] >= 1000], (kinds(home), kinds(w))); check('back at home: the note is gone at once', s.note() is None); s.a('atur'); check('back at home: Pengaturan says when', 'Berikutnya ' in s.p.inner_text('#app') and 'dijeda' not in s.p.inner_text('#app')); s.c.close()
+            # No reminders wanted: abroad there is a note, but nothing about reminders.
+            s = Phone(b, tz=FAR, prefs={k: v for k, v in PREFS.items() if not k.startswith('remind')}).open(); check('without reminders: the note', s.note() == SAYS.format('Kota Bandung')); check('without reminders: no offer to turn them on there', s.p.locator('#app [data-a=remindnight]').count() == 0); s.a('atur'); check('without reminders: no word about a pause', 'dijeda' not in s.p.inner_text('#app')); s.c.close()
     if PART == 'umrah':
         # Closed during the flight, then opened there: first the app, or straight in the umrah that is running.
-        s = Phone(b).open(); home = s.waiting(); check('at home: reminders wait', kinds(home)[1] >= 29); s.zone('Asia/Riyadh'); s.p.goto(URL); s.p.wait_for_selector('#count'); s.p.clock.run_for(1500); s.p.wait_for_timeout(200); check('the app opened in Makkah: nothing waits', s.waiting() == []); check('the app opened in Makkah: the note', s.note() == NOTE.format('Kota Bandung'))
+        s = Phone(b).open(); home = s.waiting(); check('at home: reminders wait', kinds(home)[1] >= 29); s.zone('Asia/Riyadh'); s.p.goto(URL); s.p.wait_for_selector('#count'); s.p.clock.run_for(1500); s.p.wait_for_timeout(200); check('the app opened in Makkah: nothing waits', s.waiting() == []); check('the app opened in Makkah: the question', s.note() == ASK.format('Kota Bandung'))
         s.zone('Asia/Jakarta'); s.open(); check('opened again at home: all back', s.waiting() == home, kinds(s.waiting()))
         # The umrah page alone.
         s.a('umrah'); s.p.wait_for_selector('.kart'); s.p.get_by_role('button', name='Mulai umrah').click(); s.p.evaluate('UmrahSimpan.selesai()'); check('at home the umrah page leaves them alone', s.waiting() == home, kinds(s.waiting()))
@@ -66,11 +70,11 @@ with sync_playwright() as pw:
     if PART == 'looks':
         # The note at every colour of the sky, in Ramadan and on Id; whole, right under the city, and nothing over anything else.
         for n, at in dict(malam='2026-12-25T02:00', subuh='2026-12-25T04:20', pagi='2026-12-25T07:00', siang='2026-12-25T12:30', maghrib='2026-12-25T18:20', isya='2026-12-25T20:00', ramadan='2027-02-20T10:00', qadar='2027-03-03T20:30', id='2027-03-10T06:30').items():
-            for city in ('Kota Bandung', 'Kab. Kep. Siau Tagulandang Biaro'):
-                s = Phone(b, at, 'Asia/Riyadh', {**PREFS, 'city': city}); s.p.goto(URL); s.p.wait_for_selector('#count')
+            for city, FAR in (('Kota Bandung', 'Asia/Riyadh'), ('Kab. Kep. Siau Tagulandang Biaro', 'Asia/Riyadh'), ('Kota Bandung', 'Asia/Singapore'), ('Kab. Kep. Siau Tagulandang Biaro', 'Asia/Singapore')):
+                s = Phone(b, at, FAR, {**PREFS, 'city': city}); s.p.goto(URL); s.p.wait_for_selector('#count')
                 r = s.p.evaluate('''()=>{const q=x=>{const e=document.querySelector(x),b=e?.getBoundingClientRect();return b&&[b.left,b.top,b.right,b.bottom]},n=document.querySelector('.luar');if(!n)return null;const L=x=>{const c=x.match(/[\\d.]+/g).map(Number);return c},lum=c=>{const f=c.slice(0,3).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*f[0]+.7152*f[1]+.0722*f[2]},s=getComputedStyle(n);return{city:q('.where'),note:q('.luar'),clock:q('#clock'),wide:document.documentElement.scrollWidth,cut:n.scrollHeight>n.clientHeight+1,ink:L(s.color),paper:L(s.backgroundColor),size:parseFloat(s.fontSize),name:document.querySelector('.where').innerText}}''')
                 if not r: check(f'{n} {city}: the note', False); s.c.close(); continue
-                check(f'{n} {city}: the words', s.note() == NOTE.format(city), (s.note(), r['name'])); check(f'{n} {city}: under the city, above the clock', r['city'][3] - 1 <= r['note'][1] <= r['city'][3] + 8 and r['note'][3] <= r['clock'][1] + 1, r); check(f'{n} {city}: whole and on the screen', r['note'][0] >= 12 and r['note'][2] <= W - 12 and r['note'][3] < H and r['wide'] <= W and not r['cut'], r)
+                check(f'{n} {city}: the words', s.note() == (ASK if FAR == 'Asia/Riyadh' else NOTE).format(city), (s.note(), r['name'])); check(f'{n} {city}: under the city, above the clock', r['city'][3] - 1 <= r['note'][1] <= r['city'][3] + 8 and r['note'][3] <= r['clock'][1] + 1, r); check(f'{n} {city}: whole and on the screen', r['note'][0] >= 12 and r['note'][2] <= W - 12 and r['note'][3] < H and r['wide'] <= W and not r['cut'], r)
                 s.shot(f'beranda-{n}{"-panjang" if "Kep." in city else ""}')
                 s.c.close()
     if PART == 'zones':

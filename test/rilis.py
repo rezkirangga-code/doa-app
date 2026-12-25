@@ -21,7 +21,7 @@ bad=[]; done=0; errs=[]
 def check(name,ok,info=''):
     global done; done+=1
     if not ok: bad.append(name); print('FAIL',name,info,flush=True)
-ABROAD={'Cupertino':([37.33,-122.03],'America/Los_Angeles'),'Makkah':([21.42,39.83],'Asia/Riyadh'),'Singapura':([1.29,103.85],'Asia/Singapore'),'London':([51.5,-0.12],'Europe/London')}
+ABROAD={'Cupertino':([37.33,-122.03],'America/Los_Angeles'),'Jeddah':([21.54,39.17],'Asia/Riyadh'),'Singapura':([1.29,103.85],'Asia/Singapore'),'London':([51.5,-0.12],'Europe/London')}
 def phone(b,kind,w,at='2026-12-25T07:00',tz='Asia/Jakarta',prefs=None,**k):
     h={320:568,390:844}[w]; c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=2,has_touch=True,is_mobile=True,timezone_id=tz,locale='id-ID',**k); p=c.new_page(); p.set_default_timeout(6000)
     p.on('pageerror',lambda e:errs.append(f'{kind}: {e}')); p.on('request',lambda r: errs.append('outside: '+r.url) if '127.0.0.1' not in r.url and not r.url.startswith('mailto') else None)
@@ -39,7 +39,7 @@ def rests(p):
 def city_list(p,name,first):
     """Tried the location abroad: a sheet that says so; its button leaves the person at the list, and a city can be chosen."""
     a(p,'locate'); p.wait_for_selector('#layer .sheet'); s=p.inner_text('#layer'); check(f'{name}: nothing covers the answer',p.locator('.toast').count()==0)
-    check(f'{name}: says the city is not in the list','Kotamu belum ada di daftar' in s and 'baru tersedia kota di Indonesia' in s,s); shot(p,f'{first}-lembar',False)
+    check(f'{name}: says the city is not in the list','Kotamu belum ada di daftar' in s and 'Saat ini tersedia kota di Indonesia, serta Makkah dan Madinah.' in s,s); shot(p,f'{first}-lembar',False)
     b=p.locator('#layer .btn',has_text='Pilih kota sendiri'); check(f'{name}: one button to go on',b.count()==1); b.click(); p.wait_for_selector('#layer .sheet',state='detached'); p.wait_for_timeout(100)
     r=rests(p); check(f'{name}: at least two cities can be read and touched',len(r)>=2 and p.locator('#layer .sheet').count()==0,r); check(f'{name}: the search box is there',p.locator('#cari').is_visible()); shot(p,f'{first}-daftar',False)
     p.fill('#cari','makassar'); r=rests(p); check(f'{name}: the search finds a city',r==['Kota Makassar'],r)
@@ -53,7 +53,7 @@ with sync_playwright() as pw:
                 n=f'{kind} {w} {place}'; p=phone(b,kind,w,tz=tz); p.evaluate(f'__phone.loc="granted",__phone.at={at}')
                 a(p,'onb','bacaan'); a(p,'onb','kota'); r=rests(p); check(f'{n}, first use: cities on the screen before asking',len(r)>=1,r)
                 c=city_list(p,n+', first use','luar-awal' if kind=='rilis' and place=='Cupertino' else 'x'); check(f'{n}, first use: chosen, and on to the next step',c=='Kota Makassar' and 'sedang kamu doakan' in p.inner_text('h2'),c)
-                a(p,'finishonb'); check(f'{n}: Beranda shows the city','Makassar' in p.inner_text('#app')); check(f'{n}: and says that it is not here','Waktu ini untuk Kota Makassar, bukan untuk tempatmu sekarang. Ikuti adzan dan jadwal masjid di sana.' in p.inner_text('#app'))
+                a(p,'finishonb'); check(f'{n}: Beranda shows the city','Makassar' in p.inner_text('#app')); check(f'{n}: and says that it is not here',('Waktu ini masih untuk Kota Makassar. Pilih tempatmu sekarang.' if place=='Jeddah' else 'Waktu ini untuk Kota Makassar, bukan untuk tempatmu sekarang. Ikuti adzan dan jadwal masjid di sana.') in p.inner_text('#app'))
                 a(p,'atur'); a(p,'city'); c=city_list(p,n+', Pengaturan','luar-atur' if kind=='rilis' and place=='Cupertino' else 'x'); check(f'{n}, Pengaturan: back in Pengaturan with the city',c=='Kota Makassar' and p.inner_text('h1')=='Pengaturan')
                 p.context.close()
             for why,set_ in {'refused':'__phone.answer="denied"','not found':'__phone.loc="granted"'}.items():
