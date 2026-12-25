@@ -26,18 +26,16 @@ jobs:
                   let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
                   start()
                   tap("Pengaturan"); tap("Ingatkan dzikir pagi"); answer(["Allow", "Izinkan"]); see("Berikutnya")
-                  settings.terminate()
-                  for i in 1...14 {
-                      if i > 1 { app.activate(); _ = app.wait(for: .runningForeground, timeout: 30) }
-                      let before = settings.state.rawValue
-                      tap("Buka pengaturan iPhone")
-                      let t = Date(); var seen = "\\(settings.state.rawValue)"; var last = seen
-                      while Date().timeIntervalSince(t) < 14 {
-                          let s = "\\(settings.state.rawValue)"
-                          if s != last { seen += " > \\(s) at \\(String(format: "%.1f", Date().timeIntervalSince(t)))s"; last = s }
-                          Thread.sleep(forTimeInterval: 0.3)
+                  for i in 1...9 {
+                      app.activate(); _ = app.wait(for: .runningForeground, timeout: 30)
+                      settings.terminate(); Thread.sleep(forTimeInterval: 2)
+                      for press in ["first", "second"] {
+                          if press == "second" { app.activate(); _ = app.wait(for: .runningForeground, timeout: 30) }
+                          tap("Buka pengaturan iPhone")
+                          let t = Date(); let up = settings.wait(for: .runningForeground, timeout: 30)
+                          print("PROBE \\(i) \\(press) press at \\(t): settings in front: \\(up)"); Thread.sleep(forTimeInterval: 12)
+                          print("PROBE \\(i) \\(press) 12 s later: state \\(settings.state.rawValue), our app \\(app.state.rawValue)")
                       }
-                      print("PROBE \\(i) \\(Date()) settings before=\\(before) after=\\(seen) app=\\(app.state.rawValue)")
                   }
               }
           }
@@ -45,7 +43,7 @@ jobs:
           P
           xcodebuild build-for-testing -quiet -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO || exit 1
           export TEST_RUNNER_SAFE_TOP=0 TEST_RUNNER_SAFE_BOTTOM=0
-          SIM=$(xcrun simctl create coba "iPhone 17 Pro" com.apple.CoreSimulator.SimRuntime.iOS-26-5); xcrun simctl bootstatus "$SIM" -b > /dev/null; sleep 240
+          SIM=$(xcrun simctl create coba "iPhone 17 Pro" com.apple.CoreSimulator.SimRuntime.iOS-26-5); xcrun simctl bootstatus "$SIM" -b > /dev/null; sleep 200
           cat > /tmp/crash.py <<'P'
           import sys, json, glob, os
           for f in sorted(glob.glob(os.path.expanduser('~/Library/Logs/DiagnosticReports/*.ips')), key=os.path.getmtime):
@@ -56,14 +54,19 @@ jobs:
               print('CRASH', os.path.basename(f), b.get('captureTime'), json.dumps(b.get('exception')), json.dumps(b.get('termination'))[:300], json.dumps(b.get('asi'))[:700])
               for x in bt[:16]: print('CRASH    ', im[x['imageIndex']].get('name') if x.get('imageIndex', -1) < len(im) else '?', x.get('symbol'))
           P
-          LOG() { xcrun simctl spawn "$SIM" log show --last $1 --style compact --predicate '(subsystem == "com.apple.SettingsApp" AND category == "URL Handling" AND eventMessage CONTAINS " Start (") OR (process == "SpringBoard" AND eventMessage CONTAINS "com.apple.Preferences" AND (eventMessage CONTAINS[c] "exit" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "terminat")) OR (process == "Preferences" AND messageType == fault)' 2>/dev/null | cut -c1-420; }
+          LOG() { xcrun simctl spawn "$SIM" log show --last $1 --style compact --predicate '(subsystem == "com.apple.SettingsApp" AND category == "URL Handling" AND eventMessage CONTAINS " Start (") OR (process == "runningboardd" AND eventMessage CONTAINS "com.apple.Preferences" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "exit" OR eventMessage CONTAINS[c] "kill")) OR (process == "SpringBoard" AND category == "Process" AND eventMessage CONTAINS "com.apple.Preferences") OR (eventMessage CONTAINS[c] "2182bad2") OR (process == "Preferences" AND eventMessage CONTAINS[c] "exit")' 2>/dev/null | grep -E '^20' | cut -c12-440; }
+          ALONE() { # The same requests without our app.
+            for i in 1 2 3 4 5; do
+              xcrun simctl terminate "$SIM" com.apple.Preferences 2>/dev/null || true; sleep 2
+              for press in first second; do
+                xcrun simctl launch "$SIM" com.apple.mobilesafari > /dev/null || true; sleep 4
+                xcrun simctl openurl "$SIM" "app-prefs:id.doaharian.uji&target=com.apple.settings.notifications" || true; sleep 1
+                A=$(xcrun simctl spawn "$SIM" launchctl list | awk '/UIKitApplication:com.apple.Preferences/{print $1}'); sleep 11
+                B=$(xcrun simctl spawn "$SIM" launchctl list | awk '/UIKitApplication:com.apple.Preferences/{print $1}'); echo "ALONE $1 $i $press $(date -u +%T) settings process: ${A:-none}, 11 s later: ${B:-none}"
+              done
+            done; echo "--- log of $1"; LOG 4m | head -90; }
+          set +e
+          ALONE before
           xcodebuild test-without-building -xctestrun "$(ls build/Build/Products/*.xctestrun | head -1)" -destination "id=$SIM" -only-testing:AppUITests/AppUITests/testProbe 2>&1 | grep -E 'PROBE|error:|passed|failed' | cut -c1-400
-          echo "--- log"; LOG 12m | head -120; echo "--- crash reports"; python3 /tmp/crash.py
-          # The same request without our app: does Settings also close by itself?
-          xcrun simctl terminate "$SIM" id.doaharian.uji; echo "--- without our app"
-          for i in $(seq 12); do
-            xcrun simctl openurl "$SIM" "app-prefs:id.doaharian.uji&target=com.apple.settings.notifications"; sleep 12
-            P=$(xcrun simctl spawn "$SIM" launchctl list | awk '/UIKitApplication:com.apple.Preferences/{print $1}'); echo "ALONE $i $(date +%T) settings process: ${P:-none}"
-            xcrun simctl launch "$SIM" com.apple.mobilesafari > /dev/null; sleep 4
-          done
-          LOG 5m | head -60; echo "--- crash reports in the end"; python3 /tmp/crash.py | grep '^CRASH [^ ]'
+          echo "--- log with our app"; LOG 16m | head -260; echo "--- crash reports"; python3 /tmp/crash.py
+          xcrun simctl terminate "$SIM" id.doaharian.uji; ALONE after; echo "--- crash reports in the end"; python3 /tmp/crash.py | grep '^CRASH [^ ]'; exit 0
