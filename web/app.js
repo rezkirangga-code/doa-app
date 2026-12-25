@@ -263,6 +263,7 @@ const views = {
       <div class="row">${V.shift ? `<button class="chip" data-a="time" data-v="asli">Waktu contoh · akhiri</button>` : '<span class="s">Versi uji</span>'}<span class="row">${round('note', 'pen', 'Tulis catatan uji')}${round('atur', 'set', 'Pengaturan')}</span></div>
       <h1 class="hide" tabindex="-1">Beranda</h1>
       <button class="where" data-a="city">${I(ICO.pin, 17)}${esc(P.city)}, Indonesia</button>
+      ${diLuarIndonesia() ? `<p class="note luar">Waktu ini untuk ${esc(P.city)}, bukan untuk tempatmu sekarang. Ikuti adzan dan jadwal masjid di sana.</p>` : ''}
       <p class="clock" id="clock">${date(t)} · ${hm(t)}</p>
       ${ram && !ram.over ? `<p class="ram">${ram.unknown ? '' : ram.night >= 21 && ram.night <= ram.last ? `Ramadan · malam ke-${ram.night}` : `Ramadan · hari ke-${ram.fast}`}${ram.wait ? `<span>Menunggu pengumuman 1 Syawal</span>` : `<span>${cal().pasti ? `Kalender ${esc(cal().nama)}` : guess()}</span>`}</p>` : eidLine(m)}
       <div class="count ${hot ? 'urgent' : ''}" id="count"><b>${left(rest)}</b><span>menuju ${NAME[b.k]}</span></div>
@@ -506,8 +507,10 @@ function umrahStrip() {
 async function boot(old) {
   if (P.umrah) {
     umrah = await UmrahSimpan.baca().catch(() => null);
-    // In the middle of an umrah the app opens where the pilgrim was, unless they left it with "Ke beranda".
-    if (onUmrah() && !umrah.luar) { location.replace('umrah.html'); return; }
+    // In the middle of an umrah the app opens where the pilgrim was, unless they left it with "Ke beranda", or is back in Indonesia:
+    // then Beranda opens once, because that brings the paused reminders back.
+    let home = false; try { home = !!localStorage.getItem('doa-jeda') && !diLuarIndonesia(); } catch {}
+    if (onUmrah() && !umrah.luar && !home) { location.replace('umrah.html'); return; }
   }
   try { const r = await fetch('content.json'); if (!r.ok) throw r.status; C = await r.json(); }
   catch { app.innerHTML = '<p class="wait">Isi doa belum bisa dimuat. Periksa koneksi, lalu buka lagi halaman ini.</p>'; return; }

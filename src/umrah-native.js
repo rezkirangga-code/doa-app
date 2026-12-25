@@ -4,11 +4,15 @@ import { SystemBars } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Haptics } from '@capacitor/haptics';
 import { LocalNotifications as LN } from '@capacitor/local-notifications';
+import { pause } from './pause.js';
 
 const quiet = p => Promise.resolve(p).catch(() => null);
 let hooks, waiting, style, timers = [];
 
 quiet(LN.addListener('localNotificationActionPerformed', e => { const o = e?.notification?.extra?.open || 'pagi'; hooks ? hooks.pengingat(o) : waiting = o; }));
+// The reminders are paused abroad, also when only this page is opened there.
+const abroad = () => { if (diLuarIndonesia()) quiet(pause(LN)); };
+abroad(); quiet(App.addListener('resume', abroad));
 // Never closes the session by itself: umrah.js decides, and if there is nothing to close the app only goes to the background.
 quiet(App.addListener('backButton', () => { if (!hooks?.kembali()) quiet(App.minimizeApp()); }));
 

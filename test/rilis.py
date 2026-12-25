@@ -53,7 +53,7 @@ with sync_playwright() as pw:
                 n=f'{kind} {w} {place}'; p=phone(b,kind,w,tz=tz); p.evaluate(f'__phone.loc="granted",__phone.at={at}')
                 a(p,'onb','bacaan'); a(p,'onb','kota'); r=rests(p); check(f'{n}, first use: cities on the screen before asking',len(r)>=1,r)
                 c=city_list(p,n+', first use','luar-awal' if kind=='rilis' and place=='Cupertino' else 'x'); check(f'{n}, first use: chosen, and on to the next step',c=='Kota Makassar' and 'sedang kamu doakan' in p.inner_text('h2'),c)
-                a(p,'finishonb'); check(f'{n}: Beranda shows the city','Makassar' in p.inner_text('#app'))
+                a(p,'finishonb'); check(f'{n}: Beranda shows the city','Makassar' in p.inner_text('#app')); check(f'{n}: and says that it is not here','Waktu ini untuk Kota Makassar, bukan untuk tempatmu sekarang. Ikuti adzan dan jadwal masjid di sana.' in p.inner_text('#app'))
                 a(p,'atur'); a(p,'city'); c=city_list(p,n+', Pengaturan','luar-atur' if kind=='rilis' and place=='Cupertino' else 'x'); check(f'{n}, Pengaturan: back in Pengaturan with the city',c=='Kota Makassar' and p.inner_text('h1')=='Pengaturan')
                 p.context.close()
             for why,set_ in {'refused':'__phone.answer="denied"','not found':'__phone.loc="granted"'}.items():

@@ -65,6 +65,7 @@ nav button[aria-current]{background:var(--nav-on);color:#23281C}
 
 /* Beranda */
 .where{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:0;background:none;padding:0 10px;margin:-14px auto 0}
+.note.luar{margin:-17px auto 12px;max-width:350px;text-align:center;text-wrap:balance}
 .clock{margin-top:-26px;text-align:center;font-size:15px;color:var(--text-2);font-variant-numeric:tabular-nums}
 .ram{margin-top:-14px;text-align:center;font-size:15px;color:var(--label)}.ram span{display:block;font-size:13px;color:var(--text-2)}
 .count{height:92px;display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:-6px;white-space:nowrap}

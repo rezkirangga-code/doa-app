@@ -41,7 +41,7 @@ const withoutTools = t => cut(t, [
 ]);
 
 rmSync(out, { recursive: true, force: true }); mkdirSync(join(out, 'fonts'), { recursive: true });
-for (const f of ['app.css', 'engine.js', 'LISENSI-wilayah.txt', 'icons.js', 'adhan.umd.min.js', 'content.json', 'umrah-simpan.js', 'umrah-gambar.js', 'umrah.js', 'umrah.css', 'umrah-isi.json']) cpSync(join(root, 'web', f), join(out, f));
+for (const f of ['app.css', 'engine.js', 'LISENSI-wilayah.txt', 'icons.js', 'adhan.umd.min.js', 'content.json', 'zona.js', 'umrah-simpan.js', 'umrah-gambar.js', 'umrah.js', 'umrah.css', 'umrah-isi.json']) cpSync(join(root, 'web', f), join(out, f));
 
 const app = hook('app.js', read('web/app.js'), [
   [`localStorage.setItem(KEY, JSON.stringify(P)); } catch {} };`, `localStorage.setItem(KEY, JSON.stringify(P)); } catch {} Native.changed(P); };`],

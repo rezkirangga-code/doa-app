@@ -8,16 +8,17 @@ import { Geolocation } from '@capacitor/geolocation';
 import { Share } from '@capacitor/share';
 import { nearest, moved } from './location.js';
 import { contentStore } from './update.js';
+import { pause, PAUSED, LOGKEY } from './pause.js';
 import { planPagi, planMalam, FIRST_ID, NIGHT_ID, NIGHT_AT, TEST_ID } from './plan.js';
 
 const ReminderLog = registerPlugin('ReminderLog'); // our own small native part, one for Android and one for iPhone
 const IOS = Capacitor.getPlatform() === 'ios', SETTINGS = IOS ? 'pengaturan iPhone' : 'info aplikasi';
-const CHANNEL = 'pengingat', LOGKEY = 'doa-pengingat', HOUR = 3600000, MIN = 60000;
+const CHANNEL = 'pengingat', HOUR = 3600000, MIN = 60000;
 const AFTER = [15, 30, 45];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const quiet = p => Promise.resolve(p).catch(() => null);
 
-let app, P, store, permission = 'prompt', status = '', checked = 0, sig = '', timer, queue = Promise.resolve(), pendingOpen = false;
+let app, P, store, permission = 'prompt', status = '', checked = 0, sig = '', wasAbroad = null, timer, queue = Promise.resolve(), pendingOpen = false;
 
 /* ---------- content ---------- */
 const sha256 = async text => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -46,12 +47,14 @@ const writeLog = l => { try { localStorage.setItem(LOGKEY, JSON.stringify(l)); }
 const wanted = () => (P.remind?.on ? { after: AFTER.includes(P.remind.after) ? P.remind.after : 30 } : null);
 const wantedNight = () => (P.remindNight?.on ? { at: NIGHT_AT[P.remindNight.at] ? P.remindNight.at : 'tarawih' } : null);
 
+// Abroad nothing is planned and what was already planned is taken back; at home everything is planned again.
 function reschedule(force) {
-  const civil = Math.floor((Date.now() + app.city().tz * HOUR) / Engine.DAY);
-  const s = JSON.stringify([wanted(), P.city, civil, P.done[civil]?.pagi, wantedNight(), wantedNight() && [app.nights(), P.qadar]]);
+  const abroad = diLuarIndonesia(), civil = Math.floor((Date.now() + app.city().tz * HOUR) / Engine.DAY);
+  const s = JSON.stringify([abroad, wanted(), P.city, civil, P.done[civil]?.pagi, wantedNight(), wantedNight() && [app.nights(), P.qadar]]);
   if (!force && s === sig) return queue;
   sig = s;
   return queue = queue.then(async () => {
+    if (abroad) return pause(LN);
     const w = wanted(), log = readLog(), now = Date.now();
     const plan = w ? planPagi({ engine: Engine, city: app.city(), now, after: w.after, done: P.done }) : [];
     const wn = wantedNight(), nights = wn ? planMalam({ engine: Engine, city: app.city(), now, nights: app.nights(), at: wn.at, done: P.qadar }) : [];
@@ -65,6 +68,7 @@ function reschedule(force) {
       } catch { sig = ''; }
     }
     writeLog(log);
+    if (sig) try { localStorage.removeItem(PAUSED); } catch {}
   }).catch(() => { sig = ''; });
 }
 // isExactNotification false: a few minutes late is fine, and no special alarm permission is needed.
@@ -125,21 +129,23 @@ function nightSettings() {
   const x = all.find(y => !P.qadar?.[y.d]);
   return `<button class="switch" role="switch" aria-checked="${!!w}" data-a="remindnight">Ingatkan sepuluh malam terakhir</button>
     ${w ? `<div class="seg" role="group" aria-label="Waktu pengingat malam">${[['isya', 'Sebelum Isya'], ['tarawih', 'Setelah tarawih']].map(([v, t]) => `<button data-a="remindnightat" data-v="${v}" aria-pressed="${v === w.at}">${t}</button>`).join('')}</div>
-      ${permission !== 'granted' ? wanted() ? '' : `<p class="note" style="margin:0">Izin notifikasi belum aktif, jadi pengingat belum bisa muncul. Aktifkan lewat ${SETTINGS}.</p><button class="btn quiet" data-a="appinfo" data-v="notifikasi">Buka ${SETTINGS}</button>` : x ? `<p class="s">Berikutnya malam ke-${x.n}: ${app.dayName(x.at)}, sekitar pukul ${app.hm(x.at)}.</p>` : ''}` : '<p class="s">Satu pengingat tiap malam, mulai malam ke-21. Tidak muncul kalau malam itu sudah kamu isi.</p>'}`;
+      ${diLuarIndonesia() ? '' : permission !== 'granted' ? wanted() ? '' : `<p class="note" style="margin:0">Izin notifikasi belum aktif, jadi pengingat belum bisa muncul. Aktifkan lewat ${SETTINGS}.</p><button class="btn quiet" data-a="appinfo" data-v="notifikasi">Buka ${SETTINGS}</button>` : x ? `<p class="s">Berikutnya malam ke-${x.n}: ${app.dayName(x.at)}, sekitar pukul ${app.hm(x.at)}.</p>` : ''}` : '<p class="s">Satu pengingat tiap malam, mulai malam ke-21. Tidak muncul kalau malam itu sudah kamu isi.</p>'}`;
 }
 // On Beranda only until the reader has chosen once; after that only in Pengaturan.
-const nightOffer = () => app && !P.remindNight && nightsAhead().length ? '<button class="btn quiet" data-a="remindnight">Ingatkan aku setiap malam</button>' : '';
+const nightOffer = () => app && !P.remindNight && !diLuarIndonesia() && nightsAhead().length ? '<button class="btn quiet" data-a="remindnight">Ingatkan aku setiap malam</button>' : '';
 
 /* ---------- settings, drawn inside the app's own Pengaturan ---------- */
 function settings(version) {
   const w = wanted(), log = readLog(), next = Object.entries(log.plan).filter(([id, at]) => +id >= FIRST_ID && +id < NIGHT_ID && at > Date.now()).map(x => x[1]).sort()[0], r = rows();
+  const abroad = diLuarIndonesia();
   return `<section class="card"><h3>Pengingat</h3>
+    ${abroad && (w || wantedNight()) ? '<p class="note" style="margin:0"><b>Pengingat dijeda.</b> Ponselmu memakai waktu di luar Indonesia. Pengingat aktif lagi saat kamu membuka aplikasi ini di Indonesia.</p>' : ''}
     <button class="switch" role="switch" aria-checked="${!!w}" data-a="remind">Ingatkan dzikir pagi</button>
-    ${w ? `<span class="c">Menit setelah Subuh</span><div class="seg" role="group" aria-label="Menit setelah Subuh">${AFTER.map(n => `<button data-a="remindafter" data-v="${n}" aria-pressed="${n === w.after}">${n} menit</button>`).join('')}</div>
+    ${w ? `<span class="c">Menit setelah Subuh</span><div class="seg" role="group" aria-label="Menit setelah Subuh">${AFTER.map(n => `<button data-a="remindafter" data-v="${n}" aria-pressed="${n === w.after}">${n} menit</button>`).join('')}</div>${abroad ? '' : `
       ${permission === 'granted' ? `<p class="s">${next ? `Berikutnya ${app.dayName(next)}, sekitar pukul ${app.hm(next)}. ` : ''}${IOS ? 'Kalau mode Fokus atau Jangan Ganggu menyala, pengingat masuk tanpa suara.' : 'Bisa terlambat beberapa menit, tergantung pengaturan baterai ponselmu.'}</p>` : `<p class="note" style="margin:0">Izin notifikasi belum aktif, jadi pengingat belum bisa muncul. Aktifkan lewat ${SETTINGS}.</p>`}
       <p class="s">${IOS ? 'Kalau pengingat tidak muncul, buka pengaturan iPhone, ketuk Notifikasi, lalu nyalakan izinnya.' : 'Kalau pengingat tidak muncul, buka info aplikasi. Di Xiaomi, Oppo, atau Vivo, izinkan mulai otomatis dan lepaskan batas baterai.'}</p>
       <button class="btn quiet" data-a="appinfo" data-v="notifikasi">Buka ${SETTINGS}</button>
-      ${RELEASE ? '' : '<button class="btn quiet" data-a="remindtest">Coba, muncul 1 menit lagi</button>'}` : '<p class="s">Satu pengingat lembut setiap pagi. Tidak muncul kalau dzikir pagi hari itu sudah selesai.</p>'}
+      ${RELEASE ? '' : '<button class="btn quiet" data-a="remindtest">Coba, muncul 1 menit lagi</button>'}`}` : '<p class="s">Satu pengingat lembut setiap pagi. Tidak muncul kalau dzikir pagi hari itu sudah selesai.</p>'}
     ${nightSettings()}
     ${!RELEASE && r.length ? `<h3>Catatan pengingat</h3><ul class="col">${r.map(x => `<li class="s">${esc(x)}</li>`).join('')}</ul><button class="link" data-a="copylog">Kirim catatan pengingat</button>` : ''}</section>
     <section class="card"><h3>Isi doa</h3><p class="s">Perbaikan teks bisa masuk tanpa memasang ulang aplikasi. Isi sekarang versi ${esc(version)}.</p><button class="btn quiet" data-a="checkcontent">Periksa pembaruan isi</button>${status ? `<p class="s" role="status">${esc(status)}</p>` : ''}</section>
@@ -206,7 +212,10 @@ const actions = {
 };
 
 /* ---------- life of the app ---------- */
-async function awake() { await allowed(); await collect(); await reschedule(); update(); checkMoved(); if (app.view() === 'atur') app.redraw(); }
+async function awake() {
+  const abroad = diLuarIndonesia(), other = wasAbroad !== null && wasAbroad !== abroad; wasAbroad = abroad;
+  await allowed(); await collect(); await reschedule(); update(); checkMoved(); if (app.view() === 'atur' || other && app.view() === 'beranda') app.redraw();
+}
 // "buka": a reminder that was tapped on the umrah page (src/umrah-native.js), which then went to Beranda.
 const fromUmrah = () => { try { const o = sessionStorage.getItem('buka'); sessionStorage.removeItem('buka'); return o; } catch { return null; } };
 function openFrom(e) { const o = e?.notification?.extra?.open || 'pagi'; if (!app) pendingOpen = o; else if (o === 'malam') app.openMalam(); else app.openPagi(); }
