@@ -23,7 +23,7 @@ Roll back: Actions > "Terbitkan isi doa" > Run workflow > write the older versio
 - `legal/` holds the privacy page and terms. App name, developer and contact email come from `app.config.json`. They are shown inside Pengaturan and published as `privasi.html` and `ketentuan.html` on GitHub Pages; Play Store needs the first address.
 
 ## Commands
-`npm ci` · `npm test` · `python3 test/walk.py` (browser walk) · `python3 test/tap.py` (a redraw never swallows a tap) · `python3 test/ramadan.py` (Ramadan, hour by hour) · `python3 test/luar.py` (a phone abroad) · `python3 test/tanahsuci.py` (Makkah and Madinah) · `python3 test/idulfitri.py` (every calendar from 7 Feb to 13 March, about two minutes) · `python3 test/rilis.py` (the store version, and someone abroad) · `python3 test/umrah.py` (the umrah page, about two minutes) · `npm run sync` (build + copy into android/) · `npm run sync:ios` (the same for ios/)
+`npm ci` · `npm test` · `python3 test/walk.py` (browser walk) · `python3 test/tap.py` (a redraw never swallows a tap) · `python3 test/menu.py` (the menu never covers the main button, larger text, the phone on its side) · `python3 test/ramadan.py` (Ramadan, hour by hour) · `python3 test/luar.py` (a phone abroad) · `python3 test/tanahsuci.py` (Makkah and Madinah) · `python3 test/idulfitri.py` (every calendar from 7 Feb to 13 March, about two minutes) · `python3 test/rilis.py` (the store version, and someone abroad) · `python3 test/umrah.py` (the umrah page, about two minutes) · `npm run sync` (build + copy into android/) · `npm run sync:ios` (the same for ios/)
 
 ## Version for the stores
 - `npm run sync:rilis` builds without the test tools ("Versi uji", "Coba waktu lain", "Catatan uji", the trial reminder, the log of reminders). It stops while `contact` in `app.config.json` is empty. Android refuses to build a release from anything else.
@@ -60,6 +60,11 @@ Roll back: Actions > "Terbitkan isi doa" > Run workflow > write the older versio
 - When it does not fit, Beranda asks; it never switches by itself. The Indonesian city is kept as `home`.
 - From "Tanggal berangkat" on, no reminder is planned with an Indonesian city. Opened in Indonesia on a later day, the date no longer counts.
 - A reminder that was planned at home still comes if neither page is opened abroad: the app does nothing while it is closed.
+
+## Beranda and the menu
+- The "Sekarang" card comes first, with its button directly under the title, so that it can be touched as soon as the app opens. Anything new on Beranda goes below that card. Only a question that must be answered first, because the times are wrong until then, may stand above it.
+- On its side (up to 500 px high) the menu stands at the left edge, clear of the camera; the page moves over where the screen is narrow.
+- Android makes the text larger with the phone's setting; an iPhone leaves it as it is.
 
 ## Good to know
 - Reminders use inexact alarms on purpose. They are planned 30 days ahead and renewed each time the app opens.
