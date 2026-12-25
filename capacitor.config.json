@@ -1,6 +1,6 @@
 {
   "appId": "id.doaharian.uji",
-  "appName": "Miracle",
+  "appName": "Jalur Langit",
   "webDir": "www",
   "android": { "backgroundColor": "#F6F3E8" },
   "ios": { "backgroundColor": "#F6F3E8", "handleApplicationNotifications": false },

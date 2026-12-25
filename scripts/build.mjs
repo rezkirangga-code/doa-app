@@ -31,13 +31,14 @@ write('app.js', hook('app.js', read('web/app.js'), [
   ['pickcity(v) { P.city = v; save();', 'pickcity(v, byLocation) { P.city = v; if (!byLocation) P.auto = false; save();'],
   [`P = clone(FRESH); V.shift = 0; go('mulai'); }\n};`, `P = clone(FRESH); V.shift = 0; Native.wipe(P); go('mulai'); }\n};\nObject.assign(A, Native.actions);`],
   [`  draw();\n}\nconst hot =`, `  draw();
+  const redraw = () => { if (!layer.innerHTML) { const y = scrollY; draw(); scrollTo(0, y); } };
   Native.attach({
     prefs: () => P, save, city, hm, toast, sheet, close, idle: () => !layer.innerHTML && ['beranda', 'harian', 'doa', 'atur'].includes(V.view),
     useCity(v) { close(); if (V.view === 'kota') A.pickcity(v, true); else { P.city = v; save(); draw(); } }, view: () => V.view,
     dayName: t => local(t).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }),
-    redraw() { if (!layer.innerHTML) { const y = scrollY; draw(); scrollTo(0, y); } },
+    redraw: () => whenFree(redraw),
     // Never swap texts under someone who is reading; then the new pack waits for the next start.
-    setContent(c) { if (layer.innerHTML || !['beranda', 'harian', 'doa', 'atur'].includes(V.view)) return false; C = c; if (P.resume && !C.flows[P.resume.flow]?.screens[P.resume.idx]) P.resume = null; draw(); return true; },
+    setContent(c) { if (layer.innerHTML || !['beranda', 'harian', 'doa', 'atur'].includes(V.view)) return false; C = c; if (P.resume && !C.flows[P.resume.flow]?.screens[P.resume.idx]) P.resume = null; whenFree(draw); return true; },
     openPagi() { if (!P.onboarded || V.view === 'langkah') return; close(); V.shift = 0; A.open('pagi'); },
     // Android back button and the iPhone's edge swipe. false = nothing left to go back to.
     back() {
