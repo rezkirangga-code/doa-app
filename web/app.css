@@ -77,7 +77,9 @@ nav button[aria-current]{background:var(--nav-on);color:#23281C}
 .where{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:0;background:none;padding:0 10px;margin:-14px auto 0}
 .note.luar{margin:-17px auto 12px;max-width:350px;text-align:center;text-wrap:balance}
 .tanya{margin:-10px 0 12px;gap:10px;padding:16px;text-align:center}.duo{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.duo:has(>:nth-child(2).quiet){grid-auto-flow:row}
-.khusus{display:grid;gap:8px;text-align:center}
+/* Right under the city; on a short phone the countdown gives it the room, so that the main button stays free. */
+.khusus{margin-top:-27px;text-align:center;line-height:1.35}.khusus+.clock{margin-top:-17px}.khusus+.luar{margin-top:-8px}
+@media(max-height:659px){.khusus~.count{min-height:76px;margin-top:-10px}}
 .clock{margin-top:-26px;text-align:center;font-size:15px;color:var(--text-2);font-variant-numeric:tabular-nums}
 .ram{margin-top:-14px;text-align:center;font-size:15px;color:var(--label)}.ram span{display:block;font-size:13px;color:var(--text-2)}
 .count{min-height:92px;display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:-6px;text-align:center}

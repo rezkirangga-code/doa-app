@@ -57,6 +57,7 @@ Roll back: Actions > "Terbitkan isi doa" > Run workflow > write the older versio
 - `web/zona.js` looks at the phone's time zone only, by name: anything else than Asia/Jakarta, Pontianak, Makassar or Jayapura is abroad, also Singapore and Bangkok, where the clock is the same as in WITA or WIB. No location is used.
 - Abroad Beranda says that the times are not for here, and every waiting reminder is taken back (`src/pause.js`) as soon as the app or the umrah page opens or comes to the front there. The switches in Pengaturan stay as they were. At home `native.js` plans everything again when the app opens.
 - Makkah and Madinah have their own times (Umm al-Qura; `test/haramain.json` holds official ones). `waktuCocok()` in `web/zona.js` is the one rule for the warning and the reminders: these two fit when the phone's clock is at +3, every other city when the phone is in Indonesia. `SAUDI_RAMADAN` in `web/engine.js` (Isya 120 instead of 90 minutes after Maghrib) ends in January 2031.
+- "Khusus untuk Makkah. Ikuti adzan masjid." stands directly under the city and is always visible; "Pindah ke Madinah" stays with the time cards.
 - When it does not fit, Beranda asks; it never switches by itself. The Indonesian city is kept as `home`.
 - From "Tanggal berangkat" on, no reminder is planned with an Indonesian city. Opened in Indonesia on a later day, the date no longer counts.
 - A reminder that was planned at home still comes if neither page is opened abroad: the app does nothing while it is closed.

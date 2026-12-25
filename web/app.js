@@ -265,7 +265,7 @@ const views = {
       <div class="row">${V.shift ? `<button class="chip" data-a="time" data-v="asli">Waktu contoh · akhiri</button>` : '<span class="s">Versi uji</span>'}<span class="row">${round('note', 'pen', 'Tulis catatan uji')}${round('atur', 'set', 'Pengaturan')}</span></div>
       <h1 class="hide" tabindex="-1">Beranda</h1>
       <button class="where" data-a="city">${I(ICO.pin, 17)}${esc(P.city)}, ${diTanahSuci(P.city) ? esc(city().prov) : 'Indonesia'}</button>
-      ${placeNote()}
+      ${diTanahSuci(P.city) ? `<p class="s khusus">Khusus untuk ${P.city}. Ikuti adzan masjid.</p>` : ''}${placeNote()}
       <p class="clock" id="clock">${date(t)} · ${hm(t)}</p>
       ${ram && !ram.over ? `<p class="ram">${ram.unknown ? '' : ram.night >= 21 && ram.night <= ram.last ? `Ramadan · malam ke-${ram.night}` : `Ramadan · hari ke-${ram.fast}`}${ram.wait ? `<span>Menunggu pengumuman 1 Syawal</span>` : `<span>${cal().pasti ? `Kalender ${esc(cal().nama)}` : guess()}</span>`}</p>` : eidLine(m)}
       <div class="count ${hot ? 'urgent' : ''}" id="count"><b>${left(rest)}</b><span>menuju ${NAME[b.k]}</span></div>
@@ -278,7 +278,7 @@ const views = {
         ${P.started ? '' : '<p class="note" style="margin:0">Mulai dari kartu ini saja. Yang lain menyusul pelan-pelan.</p>'}</section>
       ${umrahStrip()}${r ? `<button class="strip" data-a="resume"><span><b style="font-weight:500">Lanjutkan ${esc(C.flows[r.flow].name.split(' · ')[0].toLowerCase())}</b><br><span class="s">Langkah ${C.flows[r.flow].screens[r.idx].stepNo} dari ${C.flows[r.flow].screens[r.idx].stepTotal}</span></span>${I(ICO.go)}</button>` : ''}
       <ul class="times" id="times" tabindex="0" aria-label="Jadwal waktu, geser untuk melihat yang lain">${line.map(x => `<li class="${x === m.cur ? 'on' : x.t < m.cur.t ? 'past' : ''}"><span>${timeIcon(x.k)}</span>${NAME[x.k]}<b>${hm(x.t)}</b><em>${x === m.cur ? 'Sekarang' : x === m.next ? 'Berikutnya' : x.t < m.cur.t ? 'Lewat' : ''}</em></li>`).join('')}</ul>
-      ${diTanahSuci(P.city) ? `<div class="khusus"><p class="s">Khusus untuk ${P.city}. Ikuti adzan masjid.</p>${jamSaudi() ? TANAH_SUCI.filter(k => k !== P.city).map(k => `<button class="btn quiet" data-a="tanahsuci" data-v="${k}">Pindah ke ${k}</button>`).join('') : ''}</div>` : ''}
+      ${diTanahSuci(P.city) && jamSaudi() ? TANAH_SUCI.filter(k => k !== P.city).map(k => `<button class="btn quiet" data-a="tanahsuci" data-v="${k}">Pindah ke ${k}</button>`).join('') : ''}
       ${nightCard(m)}${zakatNow(m)}
       <button class="card" data-a="go" data-v="harian"><span class="row" style="width:100%"><h3>Harimu, langkah demi langkah</h3>${I(ICO.go, 18)}</span><span class="s">${did === L.length ? 'Alhamdulillah, semua sunnah hari ini sudah.' : did ? `${did} dari ${L.length} sunnah hari ini sudah, sisanya pelan-pelan saja.` : `${L.length} sunnah dari malam hingga tidur. Ambil yang mudah dulu.`}</span><span class="prog" style="width:100%" aria-hidden="true">${L.map(x => `<i class="${x.did ? 'done' : x.st === 'now' && (x.flow !== n.f || x.calm) ? '' : x.st}"></i>`).join('')}</span>${next ? `<span class="s">Berikutnya: ${esc(next.t)} · ${hm(next.w[0])}</span>` : ''}</button>
       <section class="col" style="gap:10px"><span class="row"><h3>Doa sesuai keadaan</h3><button class="link" data-a="go" data-v="doa">Lihat semua</button></span><div class="chips"><button class="chip" data-a="open" data-v="istikharah">Mengambil keputusan</button><button class="chip" data-a="open" data-v="sendiri">Doa dengan bahasaku</button></div></section>

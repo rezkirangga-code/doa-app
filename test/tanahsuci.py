@@ -1,4 +1,5 @@
-# Makkah and Madinah: the question on arrival, the real times, changing between the two, the way home, the day of departure.
+# Makkah and Madinah: the question on arrival, the real times, changing between the two, the way home, the day of departure,
+# and the line under the city: always there, and the main button of Beranda still free on all three phones.
 # Run: python3 test/tanahsuci.py [folder for pictures]
 import functools, http.server, json, os, subprocess, sys, threading, time
 from datetime import datetime, timezone
@@ -7,8 +8,8 @@ os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 pics = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1] else None; pics and os.makedirs(pics, exist_ok=True)
 if len(sys.argv) < 4:
     subprocess.run(['node', 'scripts/build.mjs', '--fake'], check=True, stdout=subprocess.DEVNULL)
-    parts = [subprocess.Popen([sys.executable, __file__, pics or '', k, w]) for k in ('there', 'home', 'umrah', 'leaving') for w in ('320', '390')]; sys.exit(max(x.wait() for x in parts))
-PART, W = sys.argv[2], int(sys.argv[3]); H = {320: 568, 390: 844}[W]; bad = []; done = 0; errs = []; t0 = time.time()
+    parts = [subprocess.Popen([sys.executable, __file__, pics or '', k, w]) for k in ('there', 'home', 'umrah', 'leaving') for w in ('320', '390')] + [subprocess.Popen([sys.executable, __file__, pics or '', 'button', w]) for w in ('360', '375', '390')]; sys.exit(max(x.wait() for x in parts))
+PART, W = sys.argv[2], int(sys.argv[3]); H = {320: 568, 360: 640, 375: 667, 390: 844}[W]; bad = []; done = 0; errs = []; t0 = time.time()
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory='www-test')); srv.handle_error = lambda *a: None; threading.Thread(target=srv.serve_forever, daemon=True).start(); URL = f'http://127.0.0.1:{srv.server_port}/'
@@ -39,7 +40,7 @@ def mornings(s): return [x for x in s.waiting() if 100000 <= x[0] < 200000]
 def flat(s, x='#app'): return ' '.join(s.p.inner_text(x).split())
 def times(s): return [' '.join(x.split()) for x in s.p.locator('#times li').all_inner_texts()]
 def fits(s, n):
-    r = s.p.evaluate("""()=>{const o=[];if(document.documentElement.scrollWidth>innerWidth)o.push('too wide');for(const e of document.querySelectorAll('.tanya,.tanya *,.khusus,.khusus *,#berangkat')){const b=e.getBoundingClientRect();if(b.left<0||b.right>innerWidth)o.push('outside '+e.textContent);if(e.scrollWidth>e.clientWidth+1&&e.clientWidth)o.push('cut '+e.textContent);if(e.tagName==='BUTTON'&&b.height<44)o.push('small '+e.textContent)}return o}"""); check(f'{n}: fits', not r, r)
+    r = s.p.evaluate("""()=>{const o=[];if(document.documentElement.scrollWidth>innerWidth)o.push('too wide');for(const e of document.querySelectorAll('.tanya,.tanya *,.khusus,main>[data-a=tanahsuci],#berangkat')){const b=e.getBoundingClientRect();if(b.left<0||b.right>innerWidth)o.push('outside '+e.textContent);if(e.scrollWidth>e.clientWidth+1&&e.clientWidth)o.push('cut '+e.textContent);if(e.tagName==='BUTTON'&&b.height<44)o.push('small '+e.textContent)}return o}"""); check(f'{n}: fits', not r, r)
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=chrome)
     if PART == 'there':
@@ -81,5 +82,19 @@ with sync_playwright() as pw:
         s.p.clock.set_system_time(datetime.fromisoformat('2027-01-22T09:00:00+07:00')); s.zone('Asia/Riyadh'); s.back(); check('there: none before the tap', s.waiting() == []); s.a('back'); s.a('tanahsuci', 'Madinah'); check('after the tap: planned', len(mornings(s)) >= 29)
         s.p.clock.set_system_time(datetime.fromisoformat('2027-02-01T09:00:00+07:00')); s.zone('Asia/Jakarta'); s.back(); check('home: none before the tap', s.waiting() == []); s.a('tanahsuci', 'Kota Bandung'); check('home: planned again', len(mornings(s)) >= 29)
         s.a('atur'); s.a('wipe'); s.a('wipe'); p = s.p.evaluate('localStorage.getItem("doa-uji-1")||""'); check('Hapus data clears the date and the home city', '2027-01-20' not in p and 'home' not in p, p); s.c.close()
+    if PART == 'button':
+        LOOK = '''()=>{const q=s=>document.querySelector(s),r=e=>e.getBoundingClientRect(),b=q('.nowcard .btn'),x=r(b),n=r(q('nav')),k=q('.khusus'),z=k&&r(k),w=q('.where'),t=q('#times'),c=r(q('.clock')),free=[[x.left+27,x.top+1],[x.right-27,x.top+1],[x.left+27,x.bottom-1],[x.right-27,x.bottom-1]].every(([X,Y])=>b.contains(document.elementFromPoint(X,Y)));
+          return {spare:Math.floor(n.top-x.bottom),free:free&&x.bottom<=n.top,line:k?k.textContent:null,under:!!k&&w.nextElementSibling===k&&z.top>=r(w).top+30&&z.bottom<=c.top+4&&z.bottom<=n.top&&k.contains(document.elementFromPoint(z.left+z.width/2,z.top+z.height/2)),move:t.nextElementSibling.textContent,title:q('.nowcard h2').textContent,scroll:scrollY}}'''
+        inset = {360: (24, 0), 375: (20, 0), 390: (47, 34)}[W]; worst = None
+        for day in ('2026-12-25', '2027-02-10', '2027-03-04', '2027-03-09', '2027-03-10'):
+            for place, other in (('Makkah', 'Madinah'), ('Madinah', 'Makkah')):
+                s = Phone(b, day + 'T04:05', 'Asia/Riyadh', {**SAUDI, 'city': place}).open(); s.p.evaluate('([t,b])=>{const s=document.documentElement.style;s.setProperty("--safe-area-inset-top",t+"px");s.setProperty("--safe-area-inset-bottom",b+"px")}', inset); s.p.evaluate('document.fonts.ready'); miss = []
+                for k in range(48):
+                    at = datetime.fromtimestamp(datetime.fromisoformat(day + 'T04:05:00+07:00').timestamp() + 1800 * k, timezone.utc); s.p.clock.set_system_time(at); s.p.evaluate('go("beranda")'); r = s.p.evaluate(LOOK)
+                    if not (r['free'] and r['under'] and r['line'] == f'Khusus untuk {place}. Ikuti adzan masjid.' and r['move'] == f'Pindah ke {other}' and not r['scroll']): miss.append((f'{at:%H.%M} UTC', r))
+                    if worst is None or r['spare'] < worst[0]: worst = (r['spare'], day, place, r['title'])
+                check(f'{day} {place}: the line under the city, Pindah with the times, the main button free all day', not miss, (len(miss), miss[:2])); s.c.close()
+        print(f'{W}: at least {worst[0]} px between button and menu {worst[1:]}', flush=True)
+        s = Phone(b, '2027-01-31T16:45', 'Asia/Jakarta', SAUDI).open(); r = s.p.evaluate(LOOK); check('back in Indonesia, not answered yet: the line is still there', r['line'] == 'Khusus untuk Makkah. Ikuti adzan masjid.', r); s.c.close()
     b.close()
 print(f'{PART} {W}: {done} checks,', f'{len(bad)} wrong' if bad else 'all right', '| errors:', errs or 'none', f'| {time.time() - t0:.0f} s'); sys.exit(1 if bad or errs else 0)
