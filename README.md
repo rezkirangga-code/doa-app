@@ -50,6 +50,7 @@ Roll back: Actions > "Terbitkan isi doa" > Run workflow > write the older versio
 - What the pilgrim enters and the count of the rounds are kept in IndexedDB by `web/umrah-simpan.js`, not in localStorage: when the phone kills the app, the last seconds written to localStorage can be gone. "Hapus data di perangkat ini" clears both.
 - The count changes only by holding the button, or in "Ragu sudah berapa kali?". A round or leg shorter than `CEPAT` (60 seconds, our guess, one place in `umrah.js`) is asked about first.
 - While an umrah is running the app opens on the umrah page, and reminders do not interrupt it. "Ke beranda" in Pilihan leaves it for a while.
+- "Aku di lampu hijau" stands above the button that counts, never among the text: it must be on the screen without scrolling, also with large letters and a request of 240 characters.
 - Hidden until the server is there: Undangan, Titipan baru, Akun, Kabari.
 
 ## Good to know

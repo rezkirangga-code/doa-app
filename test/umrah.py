@@ -62,6 +62,9 @@ def fits(s, where):
       const v=n=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-area-inset-'+n))||0,T=v('top'),B=v('bottom');
       if(T){for(const e of document.querySelectorAll('#bar>button'))if(e.getBoundingClientRect().top<T)o.push('a button behind the clock');const l=document.querySelector('.tirai .lembar');if(l&&l.getBoundingClientRect().top<T)o.push('a sheet behind the clock')}
       if(B&&top.id==='main')for(const e of document.querySelectorAll('#jempol button'))if(e.getBoundingClientRect().bottom>H-B)o.push('a button behind the gesture bar');
+      if(top.id==='main'&&S.run&&S.tahap===5&&S.tiba&&S.sub>=2&&S.sai.ph==='jalan'){const b=[...document.querySelectorAll('button')].find(e=>e.textContent===(S.sai.hijau?'Sudah lewat lampu hijau':'Aku di lampu hijau'));if(!b)o.push('no button for the green lights');else{const q=b.getBoundingClientRect(),h=document.querySelector('.tahan').getBoundingClientRect();
+        for(const[x,y]of[[.5,.5],[.12,.2],[.88,.2],[.12,.8],[.88,.8]]){const X=q.left+q.width*x,Y=q.top+q.height*y;if(!b.contains(document.elementFromPoint(X,Y)))o.push('the button for the green lights is covered or not on the screen')}
+        if(q.top<0||q.bottom>H-B)o.push('the button for the green lights is not whole on the screen');if(b.closest('#isi'))o.push('the button for the green lights scrolls away');if(b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1)o.push('the words do not fit in the button for the green lights');if(h.top-q.bottom<6)o.push('too close to the button that counts')}}
       return o}''')
     check(f'{where}: fits', not r, r)
 WORDS = re.compile(r'prototipe|contoh layar|\buji\b|ini hanya contoh|nadia|undang|akun|kabari|(?-i:undefined|NaN|\bnull\b|\[object)', re.I)
@@ -108,6 +111,28 @@ def full(pw, url, w, h, pics=None, how='pilihan', big=False, bars=None):
     if how != 'tenang': s.p.locator('.brs').nth(0).click(); look('satu-akhir'); check(f'{name}: where it was prayed', re.search(r'Didoakan di (putaran|lintasan) \d', s.p.inner_text('.lembar'))); s.p.locator('.lembar .bt.p').click()
     s.tap('Mulai lagi'); look('ulang'); s.tap('Ya, mulai lagi'); y = s.S(); check(f'{name}: again from the start', not y['run'] and len(y['items']) == len(x['items']) and not any(i.get('dr') or i.get('sd') for i in y['items']) and not y['log'] and y['cara'] == how, y)
     s.saved(); s.end(name)
+
+LONG = ('mohon doakan ibu dan ayahku yang sedang sakit supaya diberi kesembuhan, kesabaran, dan rezeki yang cukup untuk berobat, juga adik-adikku supaya lancar sekolahnya, rukun dengan suaminya, dan kami semua bisa berkumpul lagi sebelum Ramadan tahun ini')[:240].ljust(240, 'a')
+def lamp(pw, url, w, h, pics=None):
+    """Sai: "Aku di lampu hijau" is on the screen without scrolling, whatever the pilgrim is reading."""
+    for bars in (None, (24, 48)):
+        s = Phone(pw, url, w, h, scale=2 if pics else 1, start=START + (f'addEventListener("DOMContentLoaded",()=>{{const s=document.documentElement.style;s.setProperty("--safe-area-inset-top","{bars[0]}px");s.setProperty("--safe-area-inset-bottom","{bars[1]}px")}});' if bars else '')).open()
+        s.js("""x=>{const T={k:'tit',sa:1,r:1};S.run=true;S.tahap=5;S.tiba=true;S.sub=2;S.mulai=Date.now();S.items=[{...T,id:'a',b:'a',n:'Rina',t:x},{...T,id:'b',b:'b',n:'Hj. Siti Nurhaliza Kusumawardhani',t:x},{...T,id:'c',b:'c',n:'Budi',t:'lulus ujian'},{...T,id:'d',b:'d',n:'',t:''},{id:'e',k:'aku',t:x,ls:1},{id:'f',k:'tema',t:D.themes[0].id,ls:1}];catat();S.sai={l:1,ph:'jalan',n:0,hijau:false,per:{},ulang:{}};gambar()}""", LONG)
+        for big in (False, True):
+            for how in ('sendiri', 'pilihan'):
+                s.js('([b,c])=>{S.besar=b;S.cara=c;S.sai.per={};S.sai.ulang={};S.items.forEach(i=>delete i.sd);gambar()}', [big, how]); name = f'sai {w}x{h}{" large letters" if big else ""}{" with bars" if bars else ""} {how}'; steps = 0
+                while steps < 9:
+                    s.p.wait_for_timeout(40); key = s.js('kunciL'); fits(s, f'{name}, {key}')
+                    # A short press shows a message; that may not cover the button either.
+                    if steps == 0: s.half(60); s.p.wait_for_selector('.roti'); s.p.wait_for_timeout(30); r = s.js("""()=>{const a=document.querySelector('.roti').getBoundingClientRect(),b=document.querySelector('.lampu').getBoundingClientRect();return[a.bottom,b.top]}"""); check(f'{name}: the message is above it', r[0] <= r[1], r); s.js('document.querySelector(".roti").remove()')
+                    if pics and not bars and key.startswith(('j1a', 'j1b', 'j1per')) and how == ('pilihan' if 'per' in key else 'sendiri'): s.p.screenshot(path=f'{pics}/{w}x{h}-lampu-{"besar" if big else "biasa"}-{"bacaan" if "per" in key else "titipan240" if "j1a" in key else "namapanjang"}.png')
+                    s.tap('Aku di lampu hijau'); s.p.wait_for_timeout(40); fits(s, f'{name}, {key} between the lights'); check(f'{name}, {key}: the words between the lights', ISI['hijau']['tr'] in s.p.inner_text('#isi'))
+                    if pics and not bars and steps == 0 and how == 'sendiri': s.p.screenshot(path=f'{pics}/{w}x{h}-lampu-{"besar" if big else "biasa"}-diantara.png')
+                    s.tap('Sudah lewat lampu hijau'); check(f'{name}, {key}: back to the same prayer', s.js('kunciL') == key); steps += 1
+                    if not s.p.locator('#isi[role=button]').count(): break
+                    s.js('document.getElementById("isi").click()')
+                check(f'{name}: everything was seen', steps == (8 if how == 'pilihan' else 7) and s.js('kunciL') == 'j1false', (steps, s.js('kunciL')))
+        s.end(f'sai {w}x{h}')
 
 def sheets(pw, url, w, h, pics=None):
     """The sheets during the session: help, doubt, too fast, pause, words."""
@@ -273,6 +298,7 @@ def motion(pw, url):
 
 PARTS = {'full-320': lambda pw, u, o: full(pw, u, 320, 568, o), 'full-390': lambda pw, u, o: full(pw, u, 390, 844, o), 'full-360': lambda pw, u, o: full(pw, u, 360, 640, None, 'sendiri'), 'full-tenang': lambda pw, u, o: full(pw, u, 360, 740, None, 'tenang'), 'full-bars': lambda pw, u, o: full(pw, u, 360, 740, None, 'pilihan', False, (48, 24)), 'full-besar': lambda pw, u, o: full(pw, u, 320, 568, None, 'pilihan', True),
     'sheets-320': lambda pw, u, o: sheets(pw, u, 320, 568, o), 'sheets-390': lambda pw, u, o: sheets(pw, u, 390, 844, o), 'crash': lambda pw, u, o: crash(pw, u), 'many-60': lambda pw, u, o: many(pw, u, 60), 'many-300': lambda pw, u, o: many(pw, u, 300),
+    **{f'sai-{w}x{h}': lambda pw, u, o, w=w, h=h: lamp(pw, u, w, h, o) for w, h in ((320, 568), (320, 640), (360, 640), (360, 740), (390, 844))},
     'count': lambda pw, u, o: count(pw, u), 'entry-320': lambda pw, u, o: entry(pw, u, 320, 568, o), 'entry-390': lambda pw, u, o: entry(pw, u, 390, 844, o), 'ways': lambda pw, u, o: ways(pw, u), 'trouble': lambda pw, u, o: trouble(pw, u), 'motion': lambda pw, u, o: motion(pw, u)}
 if os.environ.get('UMRAH_PART'):
     part = os.environ['UMRAH_PART']; t = time.time()
