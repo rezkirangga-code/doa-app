@@ -1,5 +1,5 @@
 # Zakat fitrah, takbir, the morning of Eid and Syawal, by each calendar. Run: python3 test/idulfitri.py [folder for pictures]
-# 1. 7 Feb to 13 March 2027 in steps of 30 and 15 minutes, and to the minute where a prayer time comes in; 4 cities x 4 situations: the right card each time, never a fasting card on Eid.
+# 1. 7 Feb to 13 March 2027 in steps of 30 and 15 minutes, and to the minute where a prayer time comes in; 4 cities x 4 situations: the right card each time, never a fasting card on Eid, and no Dhuha suggested on its morning.
 # 2. The screens themselves: every step without internet, at 320 and 390 px, and what is remembered.
 import json, os, sys, subprocess, threading, http.server, functools
 from concurrent.futures import ThreadPoolExecutor
@@ -53,12 +53,29 @@ SWEEP='''([name, eid, open, step]) => {
     is('Harian Syawal', har.includes('Puasa enam hari Syawal'), h > E); is('Beranda Syawal', home.includes('enam hari'), false);
     if (h >= E && (h > E || !night || isya)) is('never fasting on Eid', /Sahur|Berbuka|Saat berpuasa|Lailatul|Tidak puasa/.test(home + path.join()), false);
   };
+  // Dhuha on the morning of Id: in Harian, but nowhere on Beranda as the thing to do now or next; on every other day as always
+  const pagiid = done => { set(T(E).subuh); show('harian'); const b = $('[data-a=tick][data-v=pagiid]'); if ((b.getAttribute('aria-pressed') === 'true') !== done) b.click(); };
+  const clock = t => new Date(t + city.tz * 36e5).toISOString().slice(11, 16).replace(':', '.');
+  const dhuha = t => {
+    set(t); show('beranda');
+    const d = Math.floor((t + city.tz * 36e5) / DAY), x = T(d), id = d === E && t < x.dzuhur, card = $('.nowcard').textContent, em = all('#times li').find(s => s.startsWith('Dhuha')) || '', home = $('#app').textContent;
+    const is = (what, got, want) => { n++; seen[what + '=' + want] = (seen[what + '=' + want] || 0) + 1; if (got !== want && bad.length < 8) bad.push([new Date(t + city.tz * 36e5).toISOString().slice(0, 16), what, got, want, card.slice(0, 60), em]); };
+    is('card Dhuha', $('.nowcard h2').textContent === 'Shalat Dhuha', !id && t >= x.dhuha && t < x.dhuhaEnd); if (id) is('card names Dhuha', /Dhuha/.test(card), false);
+    is('strip Dhuha', /Sekarang|Berikutnya/.test(em), !id && t >= x.terbit && t < x.dzuhur); is('countdown Dhuha', $('#count').textContent.includes('Dhuha'), !id && t >= x.terbit && t < x.dhuha);
+    if (id) { is('Berikutnya Dhuha', /Berikutnya: Shalat Dhuha/.test(home), false); is('strip time', em.includes(clock(x.dhuha)), true); }
+    show('harian'); is('Harian Dhuha', all('.path b').includes('Shalat Dhuha'), true);
+  };
   $('#app').style.display = 'none'; // only the words are read here; without layout it is much faster
   const from = day('2027-02-07') * DAY - city.tz * 36e5;
   const last = day('2027-02-26') * DAY - city.tz * 36e5; // smaller steps from the eve of night 21
   for (let t = from; t < from + 35 * DAY; t += (t < last ? 2 : 1) * step * MIN) look(t);
   // and to the minute at every turn of the first day and of the last days
   for (const d of ['02-08', '02-27', '03-07', '03-08', '03-09', '03-10', '03-11'].map(x => day('2027-' + x))) for (const k of ['imsak', 'subuh', 'dzuhur', 'maghrib', 'isya', 'sepertiga']) for (const x of [-1, 0]) look(T(d)[k] + x * MIN);
+  for (const done of [true, false]) { pagiid(done); for (const d of [E - 2, E - 1, E, E + 1]) {
+    if (d === E) { set(T(d).terbit); show('beranda'); n++; if (($('.nowcard h2').textContent !== 'Pagi Idulfitri') !== done) bad.push(['Pagi Idulfitri marked', done]); }
+    for (let t = T(d).subuh; t < T(d).dzuhur + 30 * MIN; t += 10 * MIN) dhuha(t);
+    for (const k of ['subuh', 'terbit', 'dhuha', 'dhuhaEnd', 'dzuhur']) for (const x of [-1, 0]) if (k !== 'subuh' || !x) dhuha(T(d)[k] + x * MIN);
+  } }
   return { n, bad, seen };
 }'''
 def sweep(job):
@@ -125,18 +142,26 @@ def screens():
     p=phone('2027-03-10T04:20'); go(p,'harian'); at(p,'2027-03-10T04:50'); p.click('.path [data-a=open][data-v=takbiran]'); has(p.inner_text('.toast'),'Waktunya sudah lewat'); p=phone('2027-03-10T11:00'); go(p,'harian'); at(p,'2027-03-10T12:20'); p.click('.path [data-a=open][data-v=pagiid]'); has(p.inner_text('.toast'),'Waktunya sudah lewat')
     # the morning: first on "Sekarang", then dzikir pagi; resumed where it stopped; no hour is given for shalat Id
     p=phone('2027-03-10T04:46'); eq(card(p),'Pagi Idulfitri'); p.click('.nowcard .btn'); p.click('[data-a=begin]'); p.click('#next'); p.click('#next'); p.click('[data-a=exit]'); p.click('[data-a=leave]'); at(p,'2027-03-10T05:20'); has(text(p),'Langkah 3 dari 6'); p.click('[data-a=resume]'); [p.click('#next') for _ in range(4)]; has(text(p),'Pagi Idulfitri selesai'); p.click('[data-a=go]'); eq(card(p),'Dzikir pagi')
+    # Dhuha that morning: not suggested on Beranda nor after Pagi Idulfitri, but still there in Harian and it opens; by the chosen calendar; from Dzuhur on nothing special
+    for w in (320,390):
+        p=phone('2027-03-10T06:40',width=w); eq(card(p),'Pagi Idulfitri'); no(p.inner_text('#count'),'Dhuha'); no(text(p),'Berikutnya: Shalat Dhuha'); pic(p,'id-0640-sebelum')
+        p.click('.nowcard .btn'); p.click('[data-a=begin]'); [p.click('#next') for _ in range(6)]; has(text(p),'Pagi Idulfitri selesai'); no(text(p),'Shalat Dhuha'); p.click('[data-a=go]'); eq(card(p),'Doa dengan bahasamu'); has(p.inner_text('.nowcard'),'hari Idulfitri'); no(p.inner_text('.nowcard'),'Dhuha'); has(text(p),'Berikutnya: Shalat rawatib'); eq(p.locator('#times li.on').inner_text().split()[0],'Terbit'); pic(p,'id-0640-sesudah')
+        go(p,'harian'); has(text(p),'Shalat Dhuha'); pic(p,'id-0640-harian'); p.click('.path [data-a=open][data-v=dhuha]'); eq(p.inner_text('h1'),'Shalat Dhuha')
+        p=phone('2027-03-10T10:00',width=w); p.click('[data-a=atur]'); has(text(p),'Beberapa pengecualian selalu diberi label'); p.locator('section.card',has_text='Tentang sumber').scroll_into_view_if_needed(); (p.wait_for_timeout(150),p.locator('section.card',has_text='Tentang sumber').screenshot(path=f'{out}/{w}-teks-sumber.png')) if out else None
+        for v,t in (('ketentuan',('“Atsar sahabat”','bukan sabda Nabi')),('privasi',('kalender Hijriah','dan zakat fitrah, paling lama sekitar 12 hari'))): p.click(f'[data-a=legal][data-v={v}]'); p.wait_for_selector('.legal'); has(p.inner_text('.legal'),*t); (p.wait_for_timeout(150),[(l.scroll_into_view_if_needed(),p.wait_for_timeout(100),p.screenshot(path=f'{out}/{w}-teks-{v}.png')) for l in [p.locator('.legal li',has_text=t[0]).first]]) if out else None; p.click('#layer [data-a=close]'); p.wait_for_selector('.legal',state='detached')
+    p=phone('2027-03-09T10:00'); eq(card(p),'Shalat Dhuha'); p.click('[data-a=atur]'); p.click('[data-a=kalender][data-v=muhammadiyah]'); p.click('[data-a=back]'); eq(card(p),'Pagi Idulfitri'); no(text(p),'Berikutnya: Shalat Dhuha')
+    p=phone('2027-03-10T10:00',sit='Muhammadiyah'); eq(card(p),'Shalat Dhuha')
     # a change of calendar on 9 March changes the day at once
     p=phone('2027-03-09T09:00'); has(text(p),'Menunggu pengumuman 1 Syawal'); no(text(p),'Pagi Idulfitri'); p.click('[data-a=atur]'); p.click('[data-a=kalender][data-v=muhammadiyah]'); p.click('[data-a=back]'); eq(card(p),'Pagi Idulfitri'); has(p.inner_text('.ram'),'Idulfitri','Kalender Muhammadiyah')
     # Syawal is not counted, and it ends; after that the setting goes as well
     p=phone('2027-04-06T10:00'); go(p,'harian'); has(text(p),'Puasa enam hari Syawal'); eq(p.locator('[data-a=tick][data-v=syawal]').count(),0); p=phone('2027-04-08T10:00'); go(p,'harian'); no(text(p),'Syawal'); go(p,'beranda'); p.click('[data-a=atur]'); no(text(p),'Kalender Hijriah')
     # an old pack without these texts still works
     b.close()
-screens()
-with ThreadPoolExecutor(4) as ex: R=[x for r in ex.map(sweep,jobs) for x in r]
+with ThreadPoolExecutor(5) as ex: S=ex.submit(screens); R=[x for r in ex.map(sweep,jobs) for x in r]; S.result()
 bad=0
 for city,name,r in sorted(R,key=lambda x:(x[1],x[0])): print(f"{name:26} {city:16} {r['n']} checks, {len(r['bad'])} wrong"); bad+=len(r['bad']); [print('   ',x) for x in r['bad']]
 # every rule was really met: each card was there at some moment, and absent at others
 for city,name,r in R:
-    for k in ('card Sahur','card Berbuka','card Lailatul Qadar','card Takbir','card Pagi Idulfitri','Harian Zakat','Beranda Zakat','Harian Syawal','head Idulfitri','Harian Berbuka'): assert r['seen'].get(k+'=true') and r['seen'].get(k+'=false'),(city,name,k)
+    for k in ('card Sahur','card Berbuka','card Lailatul Qadar','card Takbir','card Pagi Idulfitri','Harian Zakat','Beranda Zakat','Harian Syawal','card Dhuha','strip Dhuha','head Idulfitri','Harian Berbuka'): assert r['seen'].get(k+'=true') and r['seen'].get(k+'=false'),(city,name,k)
     assert bool(r['seen'].get('head waiting=true'))==name.endswith('diumumkan'),name
 print('checks passed:',sum(r['n'] for *_,r in R)-bad,'on the calendar,',ok[0],'on the screens'); print('errors:',errs); sys.exit(bool(errs or bad))
