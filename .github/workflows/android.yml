@@ -17,6 +17,8 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci
       - run: npm test
+      - name: Ketukan saat layar digambar ulang
+        run: python3 -m venv /tmp/v && /tmp/v/bin/pip install -q playwright && /tmp/v/bin/python test/tap.py
       - name: Susun aplikasi
         run: |
           export CONTENT_BASE="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/content/"

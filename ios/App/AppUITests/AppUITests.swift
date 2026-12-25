@@ -354,7 +354,6 @@ final class AppUITests: XCTestCase {
         app.terminate()
         app.resetAuthorizationStatus(for: .location)
         app.launch(); see("Harimu, langkah demi langkah", 30)
-        Thread.sleep(forTimeInterval: 8) // Beranda is always drawn again 5 seconds after a start; a button cannot be asked about then
         tap("Pengaturan"); tap("Lokasi"); tap("Pakai lokasi saya")
         answer(["Allow While Using App", "Izinkan Saat Menggunakan App"])
         see("Kota terdekat", 30); see("Kota Surakarta"); clear("Tutup")

@@ -8,6 +8,17 @@ permissions:
   contents: read
 concurrency: { group: 'ios-${{ github.ref }}', cancel-in-progress: true }
 jobs:
+  # In Chrome, on a normal machine: a redraw never swallows a tap.
+  ketukan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Ketukan saat layar digambar ulang
+        run: python3 -m venv /tmp/v && /tmp/v/bin/pip install -q playwright && /tmp/v/bin/python test/tap.py
   # Each part runs on its own Mac at the same time. No signing: this app runs only in the simulator.
   uji:
     name: '${{ matrix.name }}'

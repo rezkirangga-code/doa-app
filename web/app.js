@@ -243,7 +243,25 @@ function flowKey(o) {
 }
 
 /* ---------- drawing ---------- */
+// Drawing replaces every button, and a button that is replaced under a finger loses its tap. So whatever draws by itself
+// goes through whenFree: it waits until the finger is lifted and the tap is handled. Drawing after a tap needs no waiting.
+let finger = false, freeing = 0;
+const later = new Set();
+const whenFree = f => { if (finger) later.add(f); else f(); };
+const free = () => { clearTimeout(freeing); finger = false; const all = [...later]; later.clear(); all.forEach(f => f()); };
+const press = () => { clearTimeout(freeing); finger = true; };
+const lift = () => { clearTimeout(freeing); freeing = setTimeout(free, 500); }; // the tap follows at once; a scroll or long press has none
+addEventListener('touchstart', e => {
+  press(); const up = x => { if (!x.touches.length) lift(); };
+  for (const k of ['touchend', 'touchcancel']) e.target.addEventListener(k, up, { once: true }); // on the target: it may be gone from the page by then
+}, { passive: true, capture: true });
+addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') press(); }, true);
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (e.pointerType !== 'touch') lift(); }, true);
+addEventListener('click', free); // runs last, after the tap is handled
+
+let drawn = 0; // the minute the screen shows
 function draw(focus) {
+  drawn = Math.floor(now() / MIN);
   const k = M().cur.k, root = document.documentElement;
   root.dataset.sky = ['isya', 'tengah', 'sepertiga'].includes(k) ? 'malam' : k === 'maghrib' ? 'maghrib' : k === 'ashar' ? 'ashar' : k === 'subuh' ? 'subuh' : 'siang';
   if (!P.onboarded) root.dataset.sky = 'subuh';
@@ -311,7 +329,11 @@ document.addEventListener('input', e => { if (e.target.id === 'cari') { V.q = e.
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && layer.innerHTML) close(); });
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (P.onboarded && ['beranda', 'harian', 'doa'].includes(h) && h !== V.view) go(h); });
 // Keep the clock honest without disturbing someone who is reading.
-let lastMin = 0; setInterval(() => { const n = Math.floor(now() / MIN); if (n !== lastMin && C && V.view === 'beranda' && !layer.innerHTML) { const y = document.getElementById('times')?.scrollLeft; draw(); const t = document.getElementById('times'); if (t && y != null) t.scrollLeft = y; } lastMin = n; }, 5000);
+function tick() {
+  if (C && V.view === 'beranda' && !layer.innerHTML && Math.floor(now() / MIN) !== drawn) { const y = document.getElementById('times')?.scrollLeft; draw(); const t = document.getElementById('times'); if (t && y != null) t.scrollLeft = y; }
+}
+setInterval(() => whenFree(tick), 5000);
+document.addEventListener('visibilitychange', () => { free(); tick(); });
 
 async function boot(old) {
   try { const r = await fetch('content.json'); if (!r.ok) throw r.status; C = await r.json(); }
