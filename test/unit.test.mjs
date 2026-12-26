@@ -261,11 +261,12 @@ test('umrah: no recitation is typed in the page, the quotes have a source, nothi
 });
 test('umrah: in the app with its own fonts and phone layer, the same in a test build and a release', () => {
   const uji = all('www-test'), rilis = all('www-test-rilis');
-  for (const f of ['umrah.html', 'umrah.js', 'umrah-gambar.js', 'umrah-simpan.js', 'umrah.css', 'umrah-isi.json', 'umrah-fonts.css']) assert.equal(rilis[f], uji[f], f);
+  for (const f of ['umrah.html', 'umrah.js', 'umrah-gambar.js', 'umrah-simpan.js', 'umrah.css', 'umrah-isi.json']) assert.equal(rilis[f], uji[f], f);
   assert.equal(uji['umrah-isi.json'], readFileSync('web/umrah-isi.json', 'utf8')); assert.ok(uji['umrah-native.js'] && rilis['umrah-native.js']);
-  assert.ok(!/https?:\/\/\w/.test(uji['umrah.html'] + uji['umrah.css'] + uji['umrah.js'])); assert.match(uji['umrah.html'], /fonts\.css.*\n.*umrah-fonts\.css.*\n.*umrah\.css/);
-  assert.ok(uji['umrah-fonts.css'].includes('600') && !uji['fonts.css'].includes('weight: 600'));
-  for (const [, f] of (uji['fonts.css'] + uji['umrah-fonts.css']).matchAll(/url\(([^)]+)\)/g)) assert.ok(existsSync(join('www-test', f)), f);
+  assert.ok(!/https?:\/\/\w/.test(uji['umrah.html'] + uji['umrah.css'] + uji['umrah.js'])); assert.match(uji['umrah.html'], /fonts\.css.*\n.*umrah\.css/);
+  // Nothing heavier than 500, and no weight that the bundled fonts do not have.
+  assert.ok(!uji['umrah-fonts.css'] && !/font-weight: [6-9]00/.test(uji['fonts.css']) && uji['fonts.css'].includes('font-weight: 500')); assert.ok(!/font-weight:\s*(bold|[6-9]00)|[6-9]00 1\dpx/.test(uji['umrah.css'] + uji['umrah.js'] + uji['umrah-gambar.js']));
+  for (const [, f] of uji['fonts.css'].matchAll(/url\(([^)]+)\)/g)) assert.ok(existsSync(join('www-test', f)), f);
 });
 test('every letter and mark is covered by a bundled font range', () => {
   execFileSync('node', ['scripts/build.mjs', '--fake'], { stdio: 'pipe' });

@@ -156,7 +156,7 @@ def sheets(pw, url, w, h, pics=None):
     s.tap('Sampai di Rukun Yamani', False); s.hold(); s.moment(); check(f'{name}: no invented minutes after a correction', s.S()['log'][-1] == {**s.S()['log'][-1], 'n': 4, 'lama': None}, s.S()['log']); s.tap('Pilihan'); s.tap('Ragu sudah berapa kali?'); check(f'{name}: nothing shown instead', 'null' not in s.p.inner_text('.lembar')); s.tap('Sudah benar')
     s.js('()=>{S.tahap=5;S.tiba=true;S.sub=1;gambar()}'); s.tap('Naik ke Safa'); s.tap('Berjalan ke Marwah'); s.tap('Aku di lampu hijau'); look('hijau'); check(f'{name}: the words between the green lights', ISI['hijau']['ar'] in seen); s.tap('Sudah lewat lampu hijau')
     s.tap('Pilihan'); s.tap('Tempat lain'); look('lain'); s.p.locator('.lembar .cara button').nth(2).click(); s.tap('Buka daftar doaku'); s.p.fill('#f-ku', 'doa di Raudhah'); s.tap('Tambahkan'); s.p.locator('.lembar .bt.p').click(); check(f'{name}: a prayer added on the way', s.S()['items'][-1]['t'] == 'doa di Raudhah')
-    s.tap('Pilihan'); s.tap('Layar terang, untuk siang hari'); look('menu-siang'); s.saved(); s.end(name)
+    s.tap('Pilihan'); s.tap('Layar gelap'); look('menu-gelap'); s.saved(); s.end(name)
 
 def crash(pw, url):
     """The phone kills the app hard, in round 4 and later: nothing lost, nothing doubled."""
@@ -296,10 +296,59 @@ def motion(pw, url):
     s.js('()=>{laju=0;hidupTerus=0}'); s.p.wait_for_timeout(700); s.js('window.__g=0'); s.p.wait_for_timeout(500); check('a weak phone gets a still picture', s.js('window.__g') == 0, s.js('window.__g')); s.tap('Mulai umrah'); s.p.wait_for_timeout(1300); check('which still follows the steps', s.js('window.__g') > 0)
     s.js('()=>{laju=34;for(let i=0,t=performance.now();i<100;i++)ukurLaju(t+=45)}'); s.js('0'); check('slow frames: first half the speed', s.js('laju') in (67, 0), s.js('laju')); s.end('motion')
 
+def old(pw, url):
+    """Sessions saved by the version before the new look (made by really using 79689a8): they open in the same round, with nothing changed."""
+    for name, x in json.load(open('test/umrah-lama.json', encoding='utf-8')).items():
+        s = Phone(pw, url, 390, 844).open(); s.js('x=>{S=x;simpan()}', x); s.saved(); s.p.reload(); s.p.wait_for_selector('#bar .hit'); n = x['taw']['r'] if x['tahap'] == 2 else x['sai']['l']
+        check(f'{name}: nothing changed', s.S() == x); check(f'{name}: the same round', flat(s.p.inner_text('#bar .hit')).endswith(f'{n} dari 7'), s.p.inner_text('#bar')); check(f'{name}: keeps its own light or dark', ('siang' in s.p.get_attribute('#app', 'class').split()) == x['terang'])
+        if x['tahap'] == 2 and x['taw']['ph'] == 'bebas': s.tap('Sampai di Rukun Yamani', False)
+        if x['tahap'] == 5 and x['sai']['ph'] == 'bukit': s.tap('Berjalan ke', False)
+        s.hold(); y = s.S(); check(f'{name}: and goes on from there', len(y['log']) == len(x['log']) + 1 and y['log'][:-1] == x['log'] and y['log'][-1]['n'] == n, y['log']); s.end(name)
+
+def turn(pw, url):
+    """Tawaf is anticlockwise seen from above. Read from what is really drawn: every person, and the red arrow of the pilgrim."""
+    s = Phone(pw, url, 390, 844).open()
+    for dark in (False, True):
+        r = s.js("""dark=>{S.run=true;S.tahap=2;S.tiba=true;S.sub=1;S.terang=!dark;S.taw={r:4,ph:'bebas',per:{}};gambar();
+          const rec=(o,t)=>{const P=[],A=[],c=document.createElement('canvas').getContext('2d'),f=new Proxy(c,{get:(q,k)=>typeof q[k]!=='function'?q[k]:(...a)=>{if(k==='ellipse'&&Math.abs(a[3]/a[2]-.9/2.9)<1e-6)P.push([a[0]-.8*a[2]/2.9,a[1]]);if(k==='rotate')A.push(a[0]);return q[k](...a)},set:(q,k,v)=>(q[k]=v,true)});hidup(f,390,400,{x:0,y:0,z:1},dark?'malam':'siang',o,t);return[P.filter(p=>Math.hypot(p[0],p[1]/TL)<225),A]};
+          const[a]=rec({cincin:1,kini:4,taw:1},10),[b]=rec({cincin:1,kini:4,taw:1},10.02);let ok=0,wrong=0;
+          for(const p of a){const q=b.reduce((m,x)=>Math.hypot(x[0]-p[0],x[1]-p[1])<Math.hypot(m[0]-p[0],m[1]-p[1])?x:m);const d=p[0]*q[1]-p[1]*q[0];d<0?ok++:wrong++}
+          const arrows=[];for(const g of[0,45,90,135,180,225,270,315,350]){const[x,y]=pol(R(3),g),[,A]=rec({cincin:1,kini:4,taw:1,kamu:[x,y]},10),w=A.at(-1);arrows.push(x*Math.sin(w)-y/TL*Math.cos(w)<-.99*R(3))}
+          const at=n=>pol(100,n);return{n:a.length,ok,wrong,arrows,front:at(5)[0]>at(0)[0]&&at(0)[1]>0}}""", dark); name = 'tawaf ' + ('dark' if dark else 'daylight')
+        check(f'{name}: everybody walks anticlockwise', r['n'] >= 150 and r['wrong'] == 0 and r['ok'] == r['n'], r); check(f'{name}: the red arrow points anticlockwise, all the way round', len(r['arrows']) == 9 and all(r['arrows']), r); check(f'{name}: past the near corner from left to right', r['front'])
+    s.end('turn')
+
+def style(pw, url, w, h, pics=None):
+    """Daylight unless chosen otherwise, "Layar gelap" in the menu; everything read or pressed is clear, nothing heavy, nothing tiny."""
+    s = Phone(pw, url, w, h, scale=2 if pics else 1).open(); name = f'look {w}x{h}'; check(f'{name}: daylight is the default', s.S()['terang'] is True); s.names(NAMES)
+    measure = """()=>{const N=v=>{const m=v.match(/[\\d.]+/g).map(Number);return[m[0],m[1],m[2],m[3]??1]},L=c=>{const f=c.slice(0,3).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*f[0]+.7152*f[1]+.0722*f[2]},o=[];let n=0;
+      const top=document.querySelector('.tirai .lembar')||document.querySelector('.saat')||document.getElementById('app'),w=document.createTreeWalker(top,4);
+      while(w.nextNode()){const e=w.currentNode.parentElement;if(!w.currentNode.data.trim()||!e.getClientRects().length)continue;const c=getComputedStyle(e),svg=e.closest('svg');if(c.visibility==='hidden')continue;n++;
+        if(+c.fontWeight>500)o.push('heavy '+c.fontWeight+': '+e.textContent.slice(0,30));if(!svg&&parseFloat(c.fontSize)<13.9)o.push('tiny '+c.fontSize+': '+e.textContent.slice(0,30));if(svg)continue;
+        let b=[];for(let q=e;q;q=q.parentElement){const g=N(getComputedStyle(q).backgroundColor);if(g[3]>0)b.push(g);if(g[3]===1)break}
+        let z=b.pop();while(b.length){const f=b.pop();z=[0,1,2].map(i=>f[i]*f[3]+z[i]*(1-f[3]))}const f=N(c.color),x=L(f),y=L(z),k=(Math.max(x,y)+.05)/(Math.min(x,y)+.05);if(k<4.5)o.push(k.toFixed(2)+' '+e.textContent.slice(0,30)+' '+c.color+' on '+z.map(Math.round))}
+      return{n,o:[...new Set(o)]}}"""
+    base = json.dumps({'run': True, 'tiba': True, 'mulai': 1})
+    SCENES = {'miqat': "S.tahap=0;S.tiba=false", 'latihan': "S.tahap=2;S.sub=0", 'tawaf': "S.tahap=2;S.sub=1;S.taw={r:4,ph:'bebas',per:{}}", 'yamani': "S.tahap=2;S.sub=1;S.taw={r:4,ph:'yamani',per:{}}", 'maqam': "S.tahap=3;S.sub=0", 'zamzam': "S.tahap=4;S.sub=0", 'safa': "S.tahap=5;S.sub=2;S.sai={l:1,ph:'bukit',n:0,hijau:false,per:{},ulang:{}}", 'sai': "S.tahap=5;S.sub=2;S.sai={l:3,ph:'jalan',n:0,hijau:false,per:{},ulang:{}}", 'lampu': "S.tahap=5;S.sub=2;S.sai={l:3,ph:'jalan',n:0,hijau:true,per:{},ulang:{}}", 'akhir': "S.tahap=7;S.sub=0"}
+    def look(n, mode):
+        s.p.wait_for_timeout(60); r = s.js(measure); check(f'{name}, {mode}, {n}: clear, not heavy, not tiny', r['n'] > 2 and not r['o'], r); fits(s, f'{name}, {mode}, {n}')
+        if pics: s.p.wait_for_timeout(450); s.p.screenshot(path=f'{pics}/{w}-{mode}-{n}.png')
+    look('rumah', 'siang')
+    for mode in ('siang', 'gelap'):
+        s.js('x=>{catat();Object.assign(S,x);S.tahap=2;S.sub=1;gambar()}', json.loads(base))
+        if mode == 'gelap': s.tap('Pilihan'); s.tap('Layar gelap'); check(f'{name}: dark can be chosen, and back', s.S()['terang'] is False and s.p.get_by_role('button', name='Layar terang, untuk siang hari').count() == 1); s.js('buka()')
+        for n, code in SCENES.items():
+            s.js('()=>{S.tiba=true;' + code + ';lembar=null;gambar()}'); check(f'{name}, {mode}, {n}: the right screen', bool(s.p.locator('#bar .hit').count()) == (n in ('tawaf', 'yamani', 'safa', 'sai', 'lampu'))); look(n, mode); check(f'{name}, {mode}, {n}: the look that was chosen', ('siang' in s.p.get_attribute('#app', 'class').split()) == (mode == 'siang'))
+        s.js('()=>{S.tiba=true;' + SCENES['tawaf'] + ';gambar()}')
+        for n in ('menu', 'ragu', 'cara', 'lain', 'yamani', 'hajar', 'titipan', 'doaku', 'kata'): s.js('n=>buka(n)', n); look('lembar-' + n, mode)
+        s.js('buka()')
+    s.js('simpan()'); s.saved(); s.p.reload(); s.p.wait_for_selector('#bar .hit'); check(f'{name}: dark is remembered', s.S()['terang'] is False); s.end(name)
+
 PARTS = {'full-320': lambda pw, u, o: full(pw, u, 320, 568, o), 'full-390': lambda pw, u, o: full(pw, u, 390, 844, o), 'full-360': lambda pw, u, o: full(pw, u, 360, 640, None, 'sendiri'), 'full-tenang': lambda pw, u, o: full(pw, u, 360, 740, None, 'tenang'), 'full-bars': lambda pw, u, o: full(pw, u, 360, 740, None, 'pilihan', False, (48, 24)), 'full-besar': lambda pw, u, o: full(pw, u, 320, 568, None, 'pilihan', True),
     'sheets-320': lambda pw, u, o: sheets(pw, u, 320, 568, o), 'sheets-390': lambda pw, u, o: sheets(pw, u, 390, 844, o), 'crash': lambda pw, u, o: crash(pw, u), 'many-60': lambda pw, u, o: many(pw, u, 60), 'many-300': lambda pw, u, o: many(pw, u, 300),
     **{f'sai-{w}x{h}': lambda pw, u, o, w=w, h=h: lamp(pw, u, w, h, o) for w, h in ((320, 568), (320, 640), (360, 640), (360, 740), (390, 844))},
-    'count': lambda pw, u, o: count(pw, u), 'entry-320': lambda pw, u, o: entry(pw, u, 320, 568, o), 'entry-390': lambda pw, u, o: entry(pw, u, 390, 844, o), 'ways': lambda pw, u, o: ways(pw, u), 'trouble': lambda pw, u, o: trouble(pw, u), 'motion': lambda pw, u, o: motion(pw, u)}
+    'count': lambda pw, u, o: count(pw, u), 'old': lambda pw, u, o: old(pw, u), 'turn': lambda pw, u, o: turn(pw, u),
+    **{f'look-{w}x{h}': lambda pw, u, o, w=w, h=h: style(pw, u, w, h, o) for w, h in ((320, 568), (360, 640), (390, 844))}, 'entry-320': lambda pw, u, o: entry(pw, u, 320, 568, o), 'entry-390': lambda pw, u, o: entry(pw, u, 390, 844, o), 'ways': lambda pw, u, o: ways(pw, u), 'trouble': lambda pw, u, o: trouble(pw, u), 'motion': lambda pw, u, o: motion(pw, u)}
 if os.environ.get('UMRAH_PART'):
     part = os.environ['UMRAH_PART']; t = time.time()
     with sync_playwright() as pw:

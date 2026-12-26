@@ -88,7 +88,7 @@ writeFileSync(join(out, 'native.css'), read('src/native.css'));
 
 // The umrah page: its own files and its own small phone layer.
 write('umrah.html', hook('umrah.html', read('web/umrah.html'), [
-  [/<link rel="stylesheet" href="https:\/\/fonts[^>]*>/.exec(read('web/umrah.html'))[0], '<link rel="stylesheet" href="fonts.css">\n<link rel="stylesheet" href="umrah-fonts.css">'],
+  [/<link rel="stylesheet" href="https:\/\/fonts[^>]*>/.exec(read('web/umrah.html'))[0], '<link rel="stylesheet" href="fonts.css">'],
   ['<script src="umrah.js"></script>', '<script src="umrah-native.js"></script>\n<script src="umrah.js"></script>']
 ]));
 
@@ -102,7 +102,7 @@ const faces = list => {
     const dir = join(root, 'node_modules', pkg);
     for (const [face] of readFileSync(join(dir, file + '.css'), 'utf8').matchAll(/@font-face\s*{[^}]*}/g)) {
       const woff = /url\(\.\/files\/([^)]+\.woff2)\)/.exec(face)?.[1];
-      if (!woff || !/-(latin|latin-ext|arabic)-(400|500|600|opsz)/.test(woff)) continue;
+      if (!woff || !/-(latin|latin-ext|arabic)-(400|500|opsz)/.test(woff)) continue;
       copyFileSync(join(dir, 'files', woff), join(out, 'fonts', woff));
       css += face.replace(/font-family:[^;]+/, `font-family: '${family}'`).replace(/src:[^;]+/, `src: url(fonts/${woff}) format('woff2')`).replace('font-display: swap', 'font-display: block') + '\n';
     }
@@ -110,8 +110,6 @@ const faces = list => {
   return css;
 };
 write('fonts.css', faces([['@fontsource/amiri', '400', 'Amiri'], ['@fontsource/source-sans-3', '400', 'Source Sans 3'], ['@fontsource/source-sans-3', '500', 'Source Sans 3'], ['@fontsource-variable/literata', 'opsz', 'Literata'], ['@fontsource-variable/literata', 'opsz-italic', 'Literata'], ['@fontsource-variable/newsreader', 'opsz', 'Newsreader']]));
-// 600 is used by the umrah page only.
-write('umrah-fonts.css', faces([['@fontsource/source-sans-3', '600', 'Source Sans 3']]));
 
 const text = read('web/content.json'), bad = checkPack(JSON.parse(text));
 if (bad.length) throw new Error('content.json ditolak:\n' + bad.join('\n'));
