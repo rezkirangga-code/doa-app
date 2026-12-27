@@ -304,3 +304,7 @@ test('Makkah and Madinah: found by location in the Saudi time zone only', () => 
   const go = (lat, lon, tz, now) => moved(CITIES, { lat, lon }, tz, now)?.city.name;
   assert.equal(go(24.47, 39.61, 3, 'Kota Bandung'), 'Madinah'); assert.equal(go(21.42, 39.83, 3, 'Madinah'), 'Makkah'); assert.equal(go(-6.92, 107.61, 7, 'Makkah'), 'Kota Bandung');
 });
+test('iPhone: the splash picture is under the limit of iOS (25 MB unpacked); above it the phone shows a black screen instead', () => {
+  const dir = 'ios/App/App/Assets.xcassets/Splash.imageset/', name = JSON.parse(readFileSync(dir + 'Contents.json', 'utf8')).images[0].filename, png = readFileSync(dir + name);
+  assert.ok(png.readUInt32BE(16) * png.readUInt32BE(20) * 4 < 25000000, name); assert.match(readFileSync('ios/App/App/Base.lproj/LaunchScreen.storyboard', 'utf8'), /image="Splash"/);
+});
