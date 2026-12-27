@@ -5,7 +5,7 @@ jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { include: [{ api: 34, ref: '' }, { api: 31, ref: '' }, { api: 29, ref: '' }, { api: 34, ref: main }] } }
+    strategy: { fail-fast: false, matrix: { include: [{ api: 31, ref: '' }] } }
     steps:
       - uses: actions/checkout@v7
         with: { ref: '${{ matrix.ref }}' }
@@ -20,10 +20,9 @@ jobs:
           mkdir -p /tmp/g; P=id.doaharian.uji; adb shell settings put global hide_error_dialogs 1; sleep 90; adb install -r android/app/build/outputs/apk/debug/app-debug.apk
           sleep 20; A=$(adb shell cmd package resolve-activity --brief $P | tail -1 | tr -d '\r'); adb logcat -c
           s() { adb exec-out screencap -p > /tmp/g/$1.png; }
-          adb shell am start -n $A; sleep 45; s terbuka; echo "PID $(adb shell pidof $P)"; adb shell dumpsys package com.google.android.webview | grep -m1 versionName
-          for r in 1 2 3; do adb shell am force-stop $P; sleep 4; adb shell am start -n $A & sleep 0.$((r*3)); s cepat-$r; s cepat-$r-b; wait; sleep 12; echo "PID $r $(adb shell pidof $P)"; done
-          adb shell am force-stop $P; sleep 4; adb shell am start -D -n $A; for i in 1 2 3; do sleep 1; s tahan-$i; done; adb shell am force-stop $P
-          adb logcat -d | grep -E "FATAL|AndroidRuntime|$P|ANR in|lowmemory|chromium.*Error" | grep -vE "PackageManager|dex2oat" | cut -c1-260 | head -80
+          for r in 1 2 3; do adb shell am force-stop $P; adb shell input keyevent HOME; sleep 4; adb shell input swipe 540 1700 540 300 250; sleep 4; s laci-$r
+          XY=""; for k in 1 2 3 4; do adb shell uiautomator dump /sdcard/u.xml > /dev/null; XY=$(adb shell cat /sdcard/u.xml | grep -oE 'text="Jalur Langit"[^>]*bounds="[^"]*"' | head -1 | grep -oE '[0-9]+' | tail -4 | xargs | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); [ -n "$XY" ] && break; adb shell input swipe 540 1500 540 700 300; sleep 2; done
+          echo "TAP $XY"; adb shell input tap $XY & sleep 0.$((r*2)); for i in 1 2 3 4; do s ketuk-$r$i; done; wait; sleep 10; done
           X
       - uses: reactivecircus/android-emulator-runner@v2
         with: { api-level: '${{ matrix.api }}', arch: x86_64, target: google_apis, profile: pixel_5, cores: 4, ram-size: 4096M, disable-animations: false, emulator-options: '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim', script: 'bash /tmp/lihat.sh' }
