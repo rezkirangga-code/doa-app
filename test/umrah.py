@@ -316,6 +316,13 @@ def turn(pw, url):
           const arrows=[];for(const g of[0,45,90,135,180,225,270,315,350]){const[x,y]=pol(R(3),g),[,A]=rec({cincin:1,kini:4,taw:1,kamu:[x,y]},10),w=A.at(-1);arrows.push(x*Math.sin(w)-y/TL*Math.cos(w)<-.99*R(3))}
           const at=n=>pol(100,n);return{n:a.length,ok,wrong,arrows,front:at(5)[0]>at(0)[0]&&at(0)[1]>0}}""", dark); name = 'tawaf ' + ('dark' if dark else 'daylight')
         check(f'{name}: everybody walks anticlockwise', r['n'] >= 150 and r['wrong'] == 0 and r['ok'] == r['n'], r); check(f'{name}: the red arrow points anticlockwise, all the way round', len(r['arrows']) == 9 and all(r['arrows']), r); check(f'{name}: past the near corner from left to right', r['front'])
+    # Zamzam: the edge of the tanks stands out from the floor, in daylight (3 to 1 or more); in the dark the floor itself is darker.
+    for md in ('siang', 'malam'):
+        k = s.js("""md=>{const c=document.createElement('canvas');c.width=c.height=400;const g=c.getContext('2d');latar(g,400,400,{x:-122,y:128,z:4},md);
+          const L=(x,y)=>{const p=g.getImageData((x+122)*4+200|0,(y-128)*4+200|0,1,1).data,f=[0,1,2].map(i=>(p[i]/255)<=.03928?p[i]/3294.6:((p[i]/255+.055)/1.055)**2.4);return .2126*f[0]+.7152*f[1]+.0722*f[2]},K=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+          const floor=L(-160,128);let m=0;for(let x=-148.5;x<-145;x+=.25)m=Math.max(m,K(L(x,128),floor));return m}""", md)
+        if md == 'siang': check('the Zamzam tanks are easy to see in daylight', k >= 3, k)
+        print(f'     Zamzam {md}: edge against floor {k:.2f}')
     s.end('turn')
 
 def style(pw, url, w, h, pics=None):
