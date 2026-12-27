@@ -12,16 +12,22 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci && npm run sync:ios && python3 -m venv /tmp/v && /tmp/v/bin/pip install -q imageio-ffmpeg
       - run: |
-          mkdir -p /tmp/g /tmp/a; IM=ios/App/App/Assets.xcassets/Splash.imageset/splash-night-2732.png
-          b() { xcodebuild build -quiet -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build-ios CODE_SIGNING_ALLOWED=NO PRODUCT_BUNDLE_IDENTIFIER=id.coba.$1; cp -R build-ios/Build/Products/Debug-iphonesimulator/App.app /tmp/a/$1.app; }
-          b penuh; cp $IM /tmp/asli.png; sips -Z 1366 $IM > /dev/null; b kecil
-          cp /tmp/asli.png $IM; git show origin/main:ios/App/App/Base.lproj/LaunchScreen.storyboard > ios/App/App/Base.lproj/LaunchScreen.storyboard; b lama
-          RT=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[]|select(.isAvailable and .platform=="iOS")]|last|.identifier')
-          S=$(xcrun simctl create uji "iPhone 17 Pro" "$RT"); xcrun simctl bootstatus "$S" -b > /dev/null; sleep 60
+          mkdir -p /tmp/g /tmp/a
+          b() { xcodebuild build -quiet -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build-ios $2 PRODUCT_BUNDLE_IDENTIFIER=id.coba.$1; cp -R build-ios/Build/Products/Debug-iphonesimulator/App.app /tmp/a/$1.app; }
+          b tanda "CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO"; codesign -dv /tmp/a/tanda.app 2>&1 | head -4; find /tmp/a/tanda.app -name "*LaunchScreen*" -o -name "*.nib" | head; plutil -p /tmp/a/tanda.app/Info.plist | grep -iE "launch|scene|storyboard|orient|MinimumOS"
+          python3 - <<'P'
+          p='ios/App/App/AppDelegate.swift'; s=open(p).read(); a='didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {'; assert s.count(a)==1
+          s=s.replace(a,a+'\n        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { let v = UIStoryboard(name: "LaunchScreen", bundle: nil).instantiateInitialViewController()!; for c in UIApplication.shared.connectedScenes { (c as? UIWindowScene)?.windows.forEach { $0.rootViewController = v } }; self.window?.rootViewController = v }')
+          open(p,'w').write(s)
+          P
+          b langsung "CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO"
           FF=$(/tmp/v/bin/python -c 'import imageio_ffmpeg as i;print(i.get_ffmpeg_exe())')
-          for v in penuh kecil lama; do xcrun simctl install "$S" /tmp/a/$v.app; done; sleep 20
-          for v in penuh kecil lama; do for r in 1 2; do
-            xcrun simctl io "$S" recordVideo --codec h264 --force /tmp/$v$r.mov & P=$!; sleep 4; xcrun simctl launch "$S" id.coba.$v; sleep 12; kill -INT $P; wait $P; xcrun simctl terminate "$S" id.coba.$v; sleep 4
-            "$FF" -loglevel error -i /tmp/$v$r.mov -vf "fps=5,scale=150:-1,tile=12x5" -frames:v 1 /tmp/g/film-$v-$r.png; done
-            xcrun simctl launch --wait-for-debugger "$S" id.coba.$v; sleep 10; xcrun simctl io "$S" screenshot /tmp/g/tahan-$v.png; xcrun simctl terminate "$S" id.coba.$v; sleep 3; done
+          xcrun simctl list runtimes | grep iOS; k=0
+          xcrun simctl list runtimes -j | jq -r '[.runtimes[]|select(.isAvailable and .platform=="iOS")]|[first,last]|unique_by(.identifier)|.[].identifier' | while read -r RT; do k=$((k+1))
+          for m in "iPhone 16 Pro" "iPhone SE (3rd generation)" "iPad (A16)"; do n=$k$(tr -dc 'A-Za-z0-9' <<< "$m" | cut -c1-9); [ $k = 1 ] || [ "$m" = "iPhone 16 Pro" ] || continue; S=$(xcrun simctl create u$n "$m" "$RT") || continue; xcrun simctl bootstatus "$S" -b > /dev/null; sleep 60
+            for v in tanda langsung; do xcrun simctl install "$S" /tmp/a/$v.app; done; sleep 10
+            xcrun simctl io "$S" recordVideo --codec h264 --force /tmp/v.mov & P=$!; sleep 4; xcrun simctl launch "$S" id.coba.tanda; sleep 9; kill -INT $P; wait $P
+            "$FF" -loglevel error -ss 3 -i /tmp/v.mov -vf "fps=5,scale=150:-1,tile=12x3" -frames:v 1 /tmp/g/film-$n.png
+            echo "LOG $n"; xcrun simctl spawn "$S" log show --last 2m --style compact --predicate 'process == "splashboardd" OR (subsystem CONTAINS "SplashBoard" AND eventMessage CONTAINS "coba") OR (eventMessage CONTAINS[c] "launch image" AND eventMessage CONTAINS "coba")' 2>/dev/null | cut -c1-330 | grep -iE "coba|error|fail|launch" | head -25
+            xcrun simctl terminate "$S" id.coba.tanda; xcrun simctl launch "$S" id.coba.langsung; sleep 15; xcrun simctl io "$S" screenshot /tmp/g/langsung-$n.png; xcrun simctl shutdown "$S"; done; done
           cd /tmp/g; for f in *.png; do sips -Z 1900 -s format jpeg -s formatOptions 70 $f --out ${f%.png}.jpg > /dev/null; echo "IMG ${f%.png} $(base64 -i ${f%.png}.jpg | tr -d '\n')"; done
