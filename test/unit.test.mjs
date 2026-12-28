@@ -238,3 +238,7 @@ test('every letter and mark is covered by a bundled font range', () => {
   for (const t of Object.values(pack().texts)) { see(t.ar + (t.arD || '') + (t.ar2 || ''), 'Amiri'); see(t.tr + (t.trD || '') + (t.tr2 || ''), 'Literata'); see(t.arti, 'Source Sans 3'); }
   assert.deepEqual([...miss], []);
 });
+test('iPhone: the splash picture is under the limit of iOS (25 MB unpacked); above it the phone shows a black screen instead', () => {
+  const dir = 'ios/App/App/Assets.xcassets/Splash.imageset/', name = JSON.parse(readFileSync(dir + 'Contents.json', 'utf8')).images[0].filename, png = readFileSync(dir + name);
+  assert.ok(png.readUInt32BE(16) * png.readUInt32BE(20) * 4 < 25000000, name); assert.match(readFileSync('ios/App/App/Base.lproj/LaunchScreen.storyboard', 'utf8'), /image="Splash"/);
+});
